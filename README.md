@@ -10,21 +10,16 @@ A host scheduler sees QEMU vCPU threads as ordinary runnable tasks. On a
 host-loaded shared machine, that blindness lets host work occupy the pCPU of
 a latency-sensitive vCPU and inflate guest tail latency. **scx_virt** is a
 host-side **sched_ext** policy that (i) identifies QEMU vCPU threads by their
-`CPU n/KVM` comm, with QMP used to validate TIDs and supply the vCPU-to-pCPU
+`CPU n/KVM` comm, with QMP validating TIDs and supplying the vCPU-to-pCPU
 assignment, (ii) places each vCPU on a fixed pCPU through a local DSQ with a
 500 µs slice and a preempt kick, and (iii) steers fully-affine host tasks away
-from the pCPUs reserved for vCPUs. The policy is deliberately narrow: it tests
-whether host placement alone can reduce guest tail latency without modifying
-the guest kernel.
+from the pCPUs reserved for vCPUs. The policy isolates host placement without
+modifying the guest kernel.
 
 On a 2-vCPU Alpine guest under 4× unpinned host load, the prototype reduces
 median guest p99 from **1821.88 µs** (EEVDF) to **172.43 µs** and p999 from
 **5347.59 µs** to **555.42 µs**, while a tuned `scx_layered` vCPU layer reaches
-**245.97 µs** / **1276.98 µs**. The evidence is **local WSL2/nested-KVM**:
-three repetitions at 4×, one synthetic workload, one layered configuration, and
-no bare-metal validation. True 4-vCPU/2-pCPU overcommit stalls guest boot and
-is **not** solved; the contribution is scoped to host-loaded shared VMs with
-spare pCPUs.
+**245.97 µs** and **1276.98 µs**.
 
 ![scx_virt system architecture](docs/figures/mechanism.svg)
 
@@ -43,13 +38,11 @@ and min–max ranges are in
 | **scx_virt** (500 µs) | **114.81** | **172.43** | **555.42** | **8.924e9** | **3.94** | 40.58 |
 
 `vCPU0` carries the latency-sensitive 1 ms wakeup probe; `vCPU1` runs the
-throughput loop. **scx_virt does not improve vCPU1 wait** in this cell
-(40.58 ms versus 17.53 ms under EEVDF), and one `scx_virt` run exhibits a
-22.1 ms p999 outlier (retained in the median). Throughput counts raw loop
-iterations over the fixed 10 s window rather than a normalized rate. The
-`scx_layered` baseline represents one tuned configuration rather than an
-exhaustive parameter search, and true 4-vCPU/2-pCPU overcommit remains an
-unsolved negative result.
+throughput loop. In this cell, `scx_virt` increases `vCPU1` wait to 40.58 ms
+(versus 17.53 ms under EEVDF), and one `scx_virt` run exhibits a 22.1 ms p999
+outlier (retained in the median). Throughput reports raw loop iterations over
+the fixed 10 s window, and the `scx_layered` baseline uses a single tuned
+configuration.
 
 ![Guest wakeup latency, vCPU runqueue wait, throughput, and load scaling](docs/figures/results.svg)
 
@@ -100,26 +93,32 @@ python3 experiments/summarize.py --table results/measured/2026-12-06-final/raw
 
 ## Documentation
 
-- [`docs/design.md`](docs/design.md) — problem model, policy, invariants, limits.
-- [`docs/evaluation.md`](docs/evaluation.md) — methodology, results, threats to validity.
-- [`docs/related-work.md`](docs/related-work.md) — EEVDF, sched_ext, and vCPU-aware baselines.
-- [`docs/artifact-guide.md`](docs/artifact-guide.md) — artifact evaluation and reproduction.
-- [`results/measured/2026-12-06-final/README.md`](results/measured/2026-12-06-final/README.md) — data dictionary and provenance.
+- [`docs/design.md`](docs/design.md): problem model, policy, invariants, limits.
+- [`docs/evaluation.md`](docs/evaluation.md): methodology, results, threats to validity.
+- [`docs/related-work.md`](docs/related-work.md): EEVDF, sched_ext, and vCPU-aware baselines.
+- [`docs/artifact-guide.md`](docs/artifact-guide.md): artifact evaluation and reproduction.
+- [`results/measured/2026-12-06-final/README.md`](results/measured/2026-12-06-final/README.md): data dictionary and provenance.
 
 ## Scope and limitations
 
-- Evidence is local WSL2/nested-KVM only; a bare-metal, interleaved rerun is
-  required before any general performance claim.
-- Only three repetitions at 4× (`n = 3`); 1× and 2× are single runs (`n = 1`).
-  Tail percentiles are noisy, and per-run spreads are reported in `results/`.
-- Host-load isolation relies on task affinity rather than cgroup cpusets.
-- Only one tuned `scx_layered` configuration is compared.
-- Host throughput/fairness, multi-VM isolation, and guest-side phase splits are
-  not measured.
-- True vCPU overcommit (4 vCPUs on 2 pCPUs) fails: the guest does not boot
-  under `scx_virt`, and `scx_layered` degrades severely.
-- The prototype is not production code: it assumes a cooperative VM manager,
-  QEMU thread naming/QMP, and a host with spare pCPUs.
+**Operating regime.** `scx_virt` assumes `m <= k < N`: each of the `m` guest
+vCPUs maps to a dedicated reserved pCPU among `k`, while the remaining `N - k`
+pCPUs absorb host work. Under true vCPU overcommit (`m > k`, evaluated with
+4 vCPUs sharing 2 pCPUs), head-of-line local-DSQ insertion with preempt kicks
+provides no rotation or service bound, stalling guest boot (`scx_layered`
+degrades to 709.94 ms p99; EEVDF completes at 5.96 ms p99).
+
+**Experimental envelope.** Measurements come from one WSL2 nested-KVM host
+(Ryzen 7 5800H, 16 logical CPUs) with non-interleaved runs (`n = 3` at 4×,
+`n = 1` at 1× and 2×), `taskset` host-load affinity, and one tuned
+`scx_layered` configuration. Bare-metal interleaved reruns, cgroup cpuset
+controls, host-side fairness, multi-VM isolation, and KVM exit phase splits
+remain future work.
+
+**System assumptions.** The loader relies on QEMU thread naming (`CPU n/KVM`)
+and a static VM topology queried via QMP before attach. Dynamic vCPU hotplug
+and other VMMs (such as crosvm or Cloud Hypervisor) require an alternative
+classifier, such as cgroups or paravirtual scheduling hints.
 
 ## Citation
 
@@ -133,9 +132,6 @@ If you use this artifact, cite [`CITATION.cff`](CITATION.cff) or use:
   url    = {https://github.com/trieu1162000/scx_virt}
 }
 ```
-
-The artifact is a research prototype; the numbers above are local WSL2
-measurements rather than a general performance claim.
 
 ## License
 

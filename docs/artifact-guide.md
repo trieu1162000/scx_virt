@@ -5,7 +5,7 @@ guest image builder, the A/B harness, the trace capture, the measured data, and
 the analysis scripts. There is no separate artifact bundle.
 
 **Artifact status:** research prototype. The reported numbers are local
-WSL2/nested-KVM measurements, not a published performance claim. The guide
+WSL2/nested-KVM measurements. The guide
 targets the *Functional* badge: a reviewer can build the policy, load it, run
 one cell, and inspect the result. A full *Reproduced* run requires a host with
 `sched_ext`, KVM, and enough spare pCPUs; the overcommit case is a documented
@@ -85,8 +85,8 @@ make          # build/scx_virt and build/vcpu_vtime
 make check    # shellcheck/bash -n/py_compile; no root required
 ```
 
-The build is deliberately small: BPF C compiled with clang, skeletons generated
-with bpftool, and two C loaders linked against libbpf. `vmlinux.h` is generated
+The build compiles BPF C with clang, generates skeletons with bpftool,
+and links two C loaders against libbpf. `vmlinux.h` is generated
 from the running kernel's BTF and is not committed.
 
 ## 6. Guest image
@@ -187,17 +187,11 @@ run is interrupted with `SIGKILL`, clean up manually.
 
 ## 13. Limitations
 
-- Local WSL2/nested-KVM evidence only; no bare-metal or cloud run.
-- Three 4× repetitions; no significance test.
-- One tuned `scx_layered` configuration.
-- No cgroup cpuset control; host load uses task affinity.
-- No multi-VM fairness, host throughput, or guest-side phase split.
-- QEMU-specific discovery (QMP and `CPU n/KVM`); crosvm/Cloud Hypervisor need a
-  different classifier.
-- True overcommit is not supported.
-
-The full threats-to-validity discussion is in
-[`evaluation.md`](evaluation.md).
+Evidence is scoped to a single WSL2 nested-KVM host (`n = 3` at 4×, `n = 1` at
+1×/2×), `taskset`-based host load, a single tuned `scx_layered` configuration,
+QEMU-specific `CPU n/KVM` discovery, and non-overcommitted vCPU topologies
+(`m <= k`). See [`evaluation.md`](evaluation.md) for the full threats-to-validity
+analysis and overcommit negative result.
 
 ## 14. License and citation
 

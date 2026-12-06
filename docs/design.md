@@ -97,7 +97,7 @@ such an invalid target can disable the scheduler.
 prototype intentionally does **not** insert directly into `SCX_DSQ_LOCAL` from
 `select_cpu()`, so every task passes through `enqueue()` for classification and
 counters. Production schedulers should use the direct path for latency; this is
-an instrumentation trade-off, documented here rather than hidden.
+an explicit instrumentation trade-off.
 
 ## 5. Implementation
 

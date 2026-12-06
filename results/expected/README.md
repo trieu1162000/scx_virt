@@ -3,7 +3,7 @@
 This file records what a successful reproduction should look like **before**
 looking at a new machine's numbers. The measured values from the reference
 testbed are in [`../measured/2026-12-06-final/`](../measured/2026-12-06-final/);
-they are not a universal target.
+absolute values vary by machine.
 
 ## Qualitative expectations
 
@@ -11,7 +11,7 @@ they are not a universal target.
 |---|---|---|---|
 | C1: host work on a vCPU pCPU inflates guest tail latency | EEVDF 4× | p99 and vCPU0 wait materially higher than 1× | Testbed-dependent; WSL2 noise can be large |
 | C2: generic sched_ext does not close the gap | `scx_simple` 4× | p99 and vCPU0 wait at least as bad as EEVDF, often worse | `scx_simple` is not vCPU-aware |
-| C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | p99 well below EEVDF, above the prototype | One tuned config, not a search |
+| C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | p99 well below EEVDF, above the prototype | Single tuned config |
 | C4: fixed placement + host steering improves the tail | `scx_virt` 4× | p99/p999 and vCPU0 wait below `scx_layered`; throughput flat or higher | p99 variance is large; report all runs |
 | C5: true overcommit is unsolved | 4 vCPUs / 2 pCPUs | `scx_virt` does not complete guest boot; `scx_layered` degrades | Negative result; do not present as solved |
 

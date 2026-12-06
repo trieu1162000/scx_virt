@@ -23,8 +23,7 @@
 | Repetitions | 3 at 4×; 1 at 1× and 2× |
 | Baseline sched_ext | `scx_simple`; `scx_layered` v1.1.5, commit `4df025e` |
 
-The host load is created with `taskset` affinity, not a full cgroup cpuset
-isolation. The `scx_layered` baseline uses one tuned configuration:
+The host load is controlled with `taskset` affinity (without cgroup cpusets). The `scx_layered` baseline uses one tuned configuration:
 `CommPrefix: CPU`, `Grouped` with two reserved CPUs, 500 µs slice, preempt;
 the host layer is `Open`. The configuration is in
 [`experiments/configs/scx_layered-vcpu.json`](../experiments/configs/scx_layered-vcpu.json).
@@ -85,10 +84,9 @@ local-only evidence.
 | 2× | EEVDF | 62.67 | 360.02 | 2323.16 | 9.266e9 | 69.78 |
 | 2× | scx_virt | 119.74 | 224.09 | 595.19 | 9.582e9 | 3.09 |
 
-At 2× the p50 **regresses** from 62.67 µs to 119.74 µs while p99 improves.
-That trade-off is visible here and is not hidden by the 4× summary table.
+At 2×, `p50` regresses from 62.67 µs to 119.74 µs while `p99` drops from 360.02 µs to 224.09 µs.
 
-![Guest latency, vCPU wait, throughput, and load scaling](figures/results.svg)
+![Guest wakeup latency, vCPU wait, throughput, and load scaling](figures/results.svg)
 
 ## 5. Trace evidence
 
@@ -100,8 +98,7 @@ steady trace confirms the placement: under `scx_virt`, hogs own CPUs 7 and
 `scx_layered`, CPU0 has 26.7% vCPU and no host-hog time; its residual host load
 is spread over CPUs 2–15.
 
-This evidence supports the mechanism (host placement), not a general claim
-about all sched_ext policies. Full traces are not included in the repository
+These traces verify the host-placement mechanism on this testbed. Full traces are not included in the repository
 because they are large; the per-policy summaries are in
 [`results/measured/2026-12-06-final/traces/`](../results/measured/2026-12-06-final/traces/), and
 the trace harness can regenerate them.
@@ -120,9 +117,8 @@ the trace harness can regenerate them.
 
 `scx_virt` is **not usable** in this configuration. The fixed-placement policy
 does not rotate multiple vCPUs sharing one pCPU or bound their boosted service,
-so the guest makes no forward progress. This is a hard scope boundary, not a
-result to omit. Any claim about "overcommitted VMs" would be false for this
-prototype.
+so the guest makes no forward progress. The prototype is therefore restricted
+to regimes where `m <= k`.
 
 ## 7. Interpretation
 
@@ -154,15 +150,14 @@ other CPU topologies, NUMA, SMT, or real cloud workloads.
 **Construct validity.** Latency is measured by a 1 ms absolute timer inside the
 guest, not by an application-level frame deadline. A long stall can produce
 catch-up samples in the next periods, which can over-weight that stall; the
-22.1 ms p999 outlier in one run is an example. Throughput is a raw loop count,
-not a normalized rate. vCPU wait comes from `schedstat` sampling and may miss
+22.1 ms p999 outlier in one run is an example. Throughput is a raw 10 s loop
+count. vCPU wait comes from `schedstat` sampling and may miss
 short waits. The guest has no steal-time or KVM trace split because KVM
 tracepoints emit no events under this nested setup.
 
 **Baseline fairness.** `scx_layered` is evaluated with one tuned configuration,
 not an exhaustive parameter search. `scx_simple` is a generic example, not a
-vCPU-aware baseline. The comparison is therefore a scoped system comparison,
-not a general ranking across configurations.
+vCPU-aware baseline. Results compare these specific configurations.
 
 **Conclusion validity.** The mechanism is supported by trace occupancy and
 vCPU0 wait, but the experiment does not isolate the contribution of each of the
@@ -180,6 +175,5 @@ An ablation is future work.
 - A guest-side and KVM-side phase split on bare metal.
 - An ablation of classification, placement, and steering.
 
-Until those are done, the artifact should be read as a **trace-driven
-feasibility study with a negative overcommit result**, not a final performance
-evaluation.
+These measurements establish a local, trace-driven feasibility study with a
+documented overcommit failure.

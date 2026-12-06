@@ -18,19 +18,19 @@ contract, DSQ semantics, and the local-DSQ rule used by this prototype:
 The upstream scheduler collection is <https://github.com/sched-ext/scx>. The
 policies most relevant here are:
 
-- [`scx_layered`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_layered)
-  — configurable layers matched by `comm`, cgroup, or other predicates, with
+- [`scx_layered`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_layered):
+  configurable layers matched by `comm`, cgroup, or other predicates, with
   per-layer CPU ranges, slices, and preemption. It can approximate a vCPU
   partition with a `CommPrefix: CPU` layer, but it does not know the
   vCPU→pCPU assignment and its CPU range is dynamic.
-- [`scx_lavd`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_lavd)
-  — latency-criticality and virtual-deadline scheduling for interactive
+- [`scx_lavd`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_lavd):
+  latency-criticality and virtual-deadline scheduling for interactive
   workloads. It boosts frequently waking tasks, not VM topology.
-- [`scx_bpfland`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_bpfland)
-  — a single-BPF-file interactive scheduler with a documented design; a useful
+- [`scx_bpfland`](https://github.com/sched-ext/scx/tree/main/scheds/rust/scx_bpfland):
+  a single-BPF-file interactive scheduler with a documented design; a useful
   example of the upstream code/documentation style.
-- [`scx_simple`](https://github.com/sched-ext/scx-c-examples/tree/main/scheds/c)
-  — the minimal C example: one shared DSQ and weighted vtime. It has no vCPU
+- [`scx_simple`](https://github.com/sched-ext/scx-c-examples/tree/main/scheds/c):
+  the minimal C example: one shared DSQ and weighted vtime. It has no vCPU
   class and is used here as the generic sched_ext baseline.
 
 `scx_layered` is the strongest drop-in baseline in this study because it can
@@ -54,7 +54,7 @@ design-level, not numerical.
 - Talk: <https://pretalx.com/kvm-forum-2026/talk/AWM8WP>
 - Slides: <https://pretalx.com/media/kvm-forum-2026/submissions/AWM8WP/resources/Scaling_CP_XWB7JBM.pptx>
 
-**Google `pvsched` v3** is a guest↔host scheduling interface, not a policy. A
+**Google `pvsched` v3** defines a guest↔host scheduling interface. A
 guest driver publishes per-vCPU intent (`sched_policy`, `nice`, `rt_prio`,
 `kern_cs`) in a shared page; a virtual PCI device carries the pages to the
 host; a `virt/pvsched` framework attaches to KVM tracepoints and dispatches to
@@ -77,7 +77,7 @@ does not use sched_ext.
 
 **Tencent `sched/kvm`** (LWN, November 2025) is an adjacent non-sched_ext
 approach: an EEVDF vCPU debooster plus KVM IPI-aware directed yield. It targets
-vCPU jitter without guest changes. It is a patch series, not a merged feature.
+vCPU jitter without guest changes. It remains an out-of-tree patch series.
 
 ## 3. Positioning
 
@@ -117,6 +117,5 @@ solution, and it is not the first host-side sched_ext vCPU scheduler.
 A natural extension is to replace the QMP metadata with `pvsched` hints: the
 policy could consume per-vCPU priority and critical-section state while
 retaining the fixed-placement and host-steering mechanism. That would make
-`scx_virt` a policy behind the `pvsched` interface rather than a competitor to
-it. A cgroup-based classifier is the obvious portability path for VMMs other
+`scx_virt` a policy implementing the `pvsched` policy interface. A cgroup-based classifier is the obvious portability path for VMMs other
 than QEMU.
