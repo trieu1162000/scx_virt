@@ -18,6 +18,7 @@ char _license[] SEC("license") = "GPL";
 #define VCPU_DSQ 0
 #define HOST_DSQ 1
 #define VCPU_SLICE_NS 500000
+#define HOST_SLICE_NS 500000
 #define MAX_VCPUS 64
 
 /*
@@ -175,7 +176,7 @@ static bool vcpu_target(struct task_struct *p, u32 *target)
 
 /*
  * Host tasks that are allowed to run anywhere are steered away from the
- * pCPUs assigned to vCPUs. This is the core overcommitted-host experiment:
+ * pCPUs assigned to vCPUs. This is the host-loaded shared-machine mechanism:
  * the vCPU set is small, the host load is malleable, and the scheduler can
  * keep host work off the CPUs that carry guest latency.
  *
@@ -249,9 +250,8 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 			/*
 			 * Place the vCPU on its assigned local DSQ and
 			 * preempt the current host task. A plain IDLE kick
-			 * only helps when the target is already idle; with an
-			 * overcommitted host the vCPU must be able to displace
-			 * the host task immediately.
+			 * only helps when the target is already idle; under host CPU
+			 * load the vCPU must be able to displace the host task immediately.
 			 */
 			scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON | cpu,
 					   VCPU_SLICE_NS, SCX_ENQ_HEAD);
@@ -264,11 +264,11 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 		host_cpu = host_target_cpu(p);
 		if (host_cpu >= 0) {
 			scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON | host_cpu,
-					   500000 /* 0.5ms */, enq_flags);
+					   HOST_SLICE_NS, enq_flags);
 			scx_bpf_kick_cpu(host_cpu, SCX_KICK_IDLE);
 			stat_inc(15);
 		} else {
-			scx_bpf_dsq_insert(p, HOST_DSQ, 500000, enq_flags);
+			scx_bpf_dsq_insert(p, HOST_DSQ, HOST_SLICE_NS, enq_flags);
 		}
 	}
 }

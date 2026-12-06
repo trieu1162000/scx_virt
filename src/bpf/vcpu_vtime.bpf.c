@@ -46,6 +46,10 @@ static void stat_inc(u32 idx)
 		(*v)++;
 }
 
+/*
+ * Safe here because vcpu_vtime calls this only from ops.stopping(), where
+ * current == p; callbacks such as ops.enqueue() do not guarantee current == p.
+ */
 static bool is_vcpu_thread(struct task_struct *p)
 {
 	struct bpf_pidns_info ns = {};

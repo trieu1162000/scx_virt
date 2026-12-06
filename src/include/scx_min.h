@@ -6,7 +6,7 @@
  *
  *   - vmlinux.h comes from the *running* kernel's BTF. It contains
  *     struct sched_ext_ops, struct task_struct, the scx_* enums and the
- *     scx_bpf_* kfunc prototypes. No magic compatibility layer.
+ *     scx_bpf_* kfunc prototypes. No separate compatibility shim is required.
  *   - BPF_STRUCT_OPS places a function in the struct_ops section that
  *     libbpf's skeleton loader knows how to connect to sched_ext_ops.
  *   - SCX_OPS_DEFINE creates the BPF_MAP_TYPE_STRUCT_OPS map itself.
@@ -52,7 +52,7 @@
 		__VA_ARGS__,          \
 	}
 
-/* Small readability helpers used by the labs. */
+/* Small readability helpers used by the BPF policies. */
 #define SCX_DSQ_LOCAL_ON_CPU(cpu) (SCX_DSQ_LOCAL_ON | (u64)(cpu))
 #define time_before(a, b) ((s64)((a) - (b)) < 0)
 
