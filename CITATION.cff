@@ -9,7 +9,7 @@ authors:
     email: "trieu2.huynh@lge.com"
 year: 2026
 date-released: "2026-12-06"
-version: "0.3-local"
+version: "0.1.0"
 license: "GPL-2.0-only"
 repository-code: "https://github.com/trieu1162000/scx_virt"
 url: "https://trieu1162000.github.io/scx_virt/"
