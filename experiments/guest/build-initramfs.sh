@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Build a bootable initramfs from the Alpine minirootfs. This avoids the
+# virtio/ext4 module dance for local experiments.
+#
+# Usage: ./build-initramfs.sh [init-script]
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -d rootfs ]]; then
+	echo "rootfs/ missing; run build-rootfs.sh first" >&2
+	exit 1
+fi
+
+init_script=${1:-init}
+if [[ ! -f "$init_script" ]]; then
+	echo "init script not found: $init_script" >&2
+	exit 1
+fi
+cp "$init_script" rootfs/init
+chmod 755 rootfs/init
+
+# Static probe so it runs in the minimal Alpine initramfs.
+if [[ -f latprobe.c ]]; then
+	gcc -O2 -static -pthread latprobe.c -o latprobe
+	cp latprobe rootfs/latprobe
+	chmod 755 rootfs/latprobe
+fi
+
+cd rootfs
+find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 >../initramfs.cpio.gz
+cd ..
+ls -lh initramfs.cpio.gz

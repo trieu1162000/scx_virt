@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Run one evaluation cell: one guest running latprobe, host CPU load, and the
+# selected host scheduler (EEVDF, scx_virt, or an upstream sched_ext baseline).
+#
+# Usage:
+#   ./run-cell.sh <eevdf|scx|vtime|simple|central|layered> <1x|2x|4x> <outdir>
+#
+# Environment:
+#   SMP=2                  guest vCPUs
+#   VCPU_PCPUS=2           host pCPUs reserved for vCPUs (scx/vtime)
+#   HOG_CPU=0-15           host CPUs eligible for the background hogs
+#   HOGS=8                 number of unpinned background hogs
+#   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
+#   SCX_SIMPLE_BIN=...     path to scx_simple
+#   SCX_LAYERED_BIN=...    path to scx_layered
+#   SCX_CENTRAL_BIN=...    path to scx_central
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+BUILD="$ROOT/build"
+GUEST="$SCRIPT_DIR/guest"
+
+usage="usage: $0 <eevdf|scx|vtime|simple|central|layered> <1x|2x|4x> <outdir>"
+policy=${1:?$usage}
+load=${2:?$usage}
+out=${3:?$usage}
+mkdir -p "$out"
+
+SMP=${SMP:-2}
+VCPU_PCPUS=${VCPU_PCPUS:-2}
+PIN_MODE=${PIN_MODE:-distinct}
+if [[ "$PIN_MODE" == distinct && "$SMP" -ne "$VCPU_PCPUS" ]]; then
+	echo "distinct pinning requires SMP == VCPU_PCPUS (got SMP=$SMP, VCPU_PCPUS=$VCPU_PCPUS)" >&2
+	echo "use PIN_MODE=share for overcommit tests" >&2
+	exit 2
+fi
+
+case "$policy" in
+eevdf | scx | vtime | simple | central | layered) ;;
+*)
+	echo "unknown policy: $policy" >&2
+	exit 2
+	;;
+esac
+case "$load" in
+1x) mult=1 ;;
+2x) mult=2 ;;
+4x) mult=4 ;;
+*)
+	echo "unknown load: $load" >&2
+	exit 2
+	;;
+esac
+
+if [[ "$(id -u)" -ne 0 ]]; then
+	echo "run as root (sched_ext, QEMU, and ftrace need privileges)" >&2
+	exit 1
+fi
+
+hogs=()
+cleanup() {
+	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
+	pkill -x scx_virt 2>/dev/null || true
+	pkill -x vcpu_vtime 2>/dev/null || true
+	pkill -x scx_simple 2>/dev/null || true
+	pkill -x scx_central 2>/dev/null || true
+	pkill -x scx_layered 2>/dev/null || true
+	if [[ -n "${qpid:-}" ]]; then kill "$qpid" 2>/dev/null || true; fi
+	if ((${#hogs[@]})); then
+		kill "${hogs[@]}" 2>/dev/null || true
+	fi
+	if [[ -n "${monpid:-}" ]]; then kill "$monpid" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+
+pkill -x scx_virt 2>/dev/null || true
+pkill -x vcpu_vtime 2>/dev/null || true
+pkill -x scx_simple 2>/dev/null || true
+pkill -x scx_central 2>/dev/null || true
+pkill -x scx_layered 2>/dev/null || true
+qpid_old=$(cat "$GUEST/qemu.pid" 2>/dev/null || true)
+if [[ -n "$qpid_old" ]]; then kill "$qpid_old" 2>/dev/null || true; fi
+for _ in $(seq 1 30); do
+	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == disabled ]] && break
+	sleep 0.1
+done
+
+# Build the guest image and probe on first use.
+if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
+	(cd "$GUEST" && ./build-rootfs.sh)
+fi
+(cd "$GUEST" && ./build-initramfs.sh init-latprobe.sh >/dev/null)
+(cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
+qpid=$(cat "$GUEST/qemu.pid")
+sleep 1
+python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
+cat "$out/vcpu_tids.txt"
+while read -r cpu tid _; do
+	comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
+	if [[ "$comm" != "CPU $cpu/KVM" ]]; then
+		echo "QMP TID $tid is '$comm', expected 'CPU $cpu/KVM'" >&2
+		exit 1
+	fi
+done <"$out/vcpu_tids.txt"
+
+# QEMU resets vCPU affinity when the VM starts, so continue first and pin after.
+python3 "$GUEST/qmp-cont.py" "$GUEST/qmp.sock" >/dev/null
+
+# Default: 1:1 pin each vCPU to a distinct pCPU.
+# PIN_MODE=share: put every vCPU on CPUs 0-1 (M:N, for 4-vCPU tests).
+while read -r cpu tid _; do
+	if [[ "$PIN_MODE" == "share" ]]; then
+		taskset -pc "0-$((VCPU_PCPUS - 1))" "$tid" >>"$out/affinity.txt" 2>&1
+	else
+		taskset -pc "$cpu" "$tid" >>"$out/affinity.txt" 2>&1
+	fi
+	grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
+done <"$out/vcpu_tids.txt"
+
+# Host load. Default: 2/4/8 hogs on CPUs 0-1. For the main artifact cell use
+# HOG_CPU=0-15 HOGS=8, i.e. unpinned host work that can land on vCPU pCPUs.
+hog_cpu=${HOG_CPU:-0-1}
+hog_n=${HOGS:-$((2 * mult))}
+for _ in $(seq 1 "$hog_n"); do
+	taskset -c "$hog_cpu" yes >/dev/null &
+	hogs+=("$!")
+done
+
+if [[ "$policy" != eevdf ]]; then
+	case "$policy" in
+	scx) bin="$BUILD/scx_virt" ;;
+	vtime) bin="$BUILD/vcpu_vtime" ;;
+	simple) bin=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple} ;;
+	layered) bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered} ;;
+	central) bin=${SCX_CENTRAL_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_central} ;;
+	esac
+	if [[ ! -x "$bin" ]]; then
+		echo "scheduler binary not executable: $bin" >&2
+		exit 1
+	fi
+
+	case "$policy" in
+	scx | vtime) bin_args=("$out/vcpu_tids.txt") ;;
+	simple) bin_args=() ;;
+	layered) bin_args=("f:$SCRIPT_DIR/configs/scx_layered-vcpu.json") ;;
+	central) bin_args=(-c "${CENTRAL_CPU:-15}") ;;
+	esac
+
+	if [[ "$policy" == central ]]; then
+		VCPU_PCPUS=${VCPU_PCPUS:-2} taskset -c "${CENTRAL_CPU:-15}" \
+			"$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
+	else
+		VCPU_PCPUS=${VCPU_PCPUS:-2} "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
+	fi
+	spid=$!
+	for _ in $(seq 1 50); do
+		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
+		sleep 0.1
+	done
+	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
+		echo "$policy failed to attach" >&2
+		cat "$out/scx.log" >&2
+		exit 1
+	fi
+	ps -L -o pid,tid,psr,pcpu,comm -p "$qpid" >"$out/ps.txt" 2>&1 || true
+fi
+
+python3 "$SCRIPT_DIR/monitor-vcpu.py" "$out/vcpu_tids.txt" 20 "$out/monitor.csv" \
+	>"$out/monitor.txt" 2>&1 &
+monpid=$!
+
+# Wait for the guest to finish (latprobe ~10 s + boot + 2 s).
+for _ in $(seq 1 35); do
+	kill -0 "$qpid" 2>/dev/null || break
+	sleep 1
+done
+
+cp "$GUEST/guest.log" "$out/guest.log"
+kill "$monpid" 2>/dev/null || true
+if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
+if ((${#hogs[@]})); then kill "${hogs[@]}" 2>/dev/null || true; fi
+wait 2>/dev/null || true
+sleep 1
+cat /sys/kernel/sched_ext/state
