@@ -92,13 +92,13 @@
                 <img src="assets/figures/problem.svg"
                     alt="Host-guest scheduling boundary and observed host placement under 4x contention">
                 <p class="figure-caption">
-                    <b>Figure 1. Host&ndash;guest visibility gap and observed placement under 4&times; host load.</b>
-                    (a) A host scheduler treats QEMU <code>CPU n/KVM</code> threads as ordinary tasks; unpinned host
-                    <code>yes</code> hogs contend on the pCPUs carrying guest vCPUs and inflate guest wakeup tail
-                    latency. (b) In local WSL2/nested-KVM traces, EEVDF allows 3.5% host-hog occupancy on CPU0
-                    (<i>p</i><sub>99</sub> = 1821.88&nbsp;&micro;s), whereas <b>scx_virt</b> reserves pCPUs
-                    <code>0..k&minus;1</code> for vCPUs and steers fully-affine host tasks onto
-                    <code>k..15</code> (<i>p</i><sub>99</sub> = 172.43&nbsp;&micro;s).
+                    <b>Figure 1. Host&ndash;guest visibility gap and placement under 4&times; host load.</b>
+                    (a) The host scheduler treats QEMU <code>CPU n/KVM</code> threads as ordinary tasks, allowing
+                    unpinned host <code>yes</code> hogs to contend on vCPU pCPUs. (b) In local WSL2/nested-KVM traces,
+                    EEVDF incurs 3.5% host-hog occupancy on CPU0 in the 1&nbsp;s placement window
+                    (<i>p</i><sub>99</sub> = 1821.88&nbsp;&micro;s), while <b>scx_virt</b> isolates pCPUs
+                    <code>0..k&minus;1</code> and steers fully-affine host tasks onto <code>k..15</code>
+                    (<i>p</i><sub>99</sub> = 172.43&nbsp;&micro;s).
                 </p>
             </div>
         </div>
@@ -128,10 +128,9 @@
                             <b>14103.51&nbsp;&micro;s</b> (generic <code>scx_simple</code>) to
                             <b>172.43&nbsp;&micro;s</b>, and reduces <i>p</i><sub>99</sub> by 29.9% and
                             <i>p</i><sub>999</sub> by 56.5% relative to a tuned <code>scx_layered</code> vCPU layer
-                            (<b>245.97&nbsp;&micro;s</b> / <b>1276.98&nbsp;&micro;s</b>). All measurements are local
-                            WSL2/nested-KVM evidence over three repetitions at 4&times;; true 4-vCPU/2-pCPU overcommit
-                            stalls guest boot and remains unsolved. The contribution is strictly scoped to host-loaded
-                            shared VMs with spare pCPUs.
+                            (<b>245.97&nbsp;&micro;s</b> / <b>1276.98&nbsp;&micro;s</b>). Measurements come from a single
+                            WSL2/nested-KVM host over three repetitions at 4&times;; true 4-vCPU/2-pCPU overcommit
+                            stalls guest boot, restricting the contribution to host-loaded shared VMs with spare pCPUs.
                         </p>
                     </div>
                 </div>
@@ -168,8 +167,8 @@
                         <ul>
                             <li>
                                 <strong>vCPU classification and cpumask guard.</strong> The BPF classifier parses one-
-                                and two-digit <code>CPU n/KVM</code> comm strings (0&ndash;63) rather than relying on
-                                <code>bpf_get_ns_current_pid_tgid()</code> inside <code>ops.enqueue()</code>, where
+                                and two-digit <code>CPU n/KVM</code> comm strings (0&ndash;63) directly in
+                                <code>ops.enqueue()</code>, avoiding <code>bpf_get_ns_current_pid_tgid()</code> because
                                 <code>current</code> need not equal the enqueued task. Before any local-DSQ insertion,
                                 <code>bpf_cpumask_test_cpu()</code> verifies affinity compatibility; mismatches fall
                                 back to a shared <code>VCPU_DSQ</code>.
@@ -280,11 +279,10 @@
                         </table>
                     </div>
                     <p class="table-note">
-                        Values are descriptive medians over <i>n</i> = 3 runs; they are not significance tests.
-                        <b>scx_virt</b> does not optimize vCPU1 wait (40.58&nbsp;ms vs. 17.53&nbsp;ms under EEVDF),
-                        and one <b>scx_virt</b> run exhibits a 22.1&nbsp;ms <i>p</i><sub>999</sub> outlier (retained
-                        in the median). Throughput reports raw 10&nbsp;s loop counts, and <code>scx_layered</code>
-                        reflects a single tuned configuration.
+                        Values are descriptive medians over <i>n</i> = 3 runs. Under <b>scx_virt</b>, vCPU1 wait
+                        increases to 40.58&nbsp;ms (versus 17.53&nbsp;ms under EEVDF), and one run exhibits a
+                        22.1&nbsp;ms <i>p</i><sub>999</sub> outlier (retained in the median). Throughput reports raw
+                        10&nbsp;s loop counts, and <code>scx_layered</code> reflects a single tuned configuration.
                     </p>
 
                     <div class="figure-frame">
@@ -292,11 +290,12 @@
                             alt="Guest latency, vCPU wait, throughput, and load scaling charts">
                         <p class="figure-caption">
                             <b>Figure 3. Quantitative evaluation on the WSL2 nested-KVM testbed.</b>
-                            (a) Guest wakeup latency percentiles (log scale) with min&ndash;max ranges over <i>n</i> = 3
-                            runs at 4&times;. (b) Host vCPU runqueue wait from sampled <code>schedstat</code> deltas.
-                            (c) Raw 10&nbsp;s vCPU1 loop iterations. (d) <i>p</i><sub>99</sub> scaling from
-                            1&times; (2 hogs, <i>n</i> = 1) and 2&times; (4 hogs, <i>n</i> = 1) to 4&times; (8 hogs,
-                            <i>n</i> = 3).
+                            (a) Guest wakeup latency percentiles (log scale) with medians and min&ndash;max ranges over
+                            <i>n</i> = 3 runs at 4&times; (including the 22.1&nbsp;ms <i>p</i><sub>999</sub> outlier).
+                            (b) Host vCPU runqueue wait from sampled <code>schedstat</code> deltas (40.58&nbsp;ms vs.
+                            17.53&nbsp;ms on vCPU1). (c) Raw 10&nbsp;s vCPU1 loop iterations. (d) <i>p</i><sub>99</sub>
+                            scaling from 1&times; (2 hogs, <i>n</i> = 1) and 2&times; (4 hogs, <i>n</i> = 1) to
+                            4&times; (8 hogs, <i>n</i> = 3).
                         </p>
                     </div>
 
@@ -304,12 +303,13 @@
                         <img src="assets/figures/trace.svg"
                             alt="Per-pCPU host-hog occupancy and true overcommit negative result">
                         <p class="figure-caption">
-                            <b>Figure 4. Trace-level mechanism verification and overcommit scope boundary.</b>
+                            <b>Figure 4. Trace-level mechanism verification and overcommit failure.</b>
                             (a) Host <code>yes</code> hog CPU share across all 16 pCPUs during a 3&nbsp;s
                             <code>sched_switch</code> trace: <b>scx_virt</b> keeps reserved pCPUs 0&ndash;1 at 0.0%
-                            hog time while packing hogs onto pCPUs 7 and 9&ndash;14 (99.9%). (b) True overcommit
+                            hog share while packing hogs onto pCPUs 7 and 9&ndash;14 (99.9%); in the separate 1&nbsp;s
+                            placement trace, EEVDF leaves a hog on CPU0 for 3.5% of the window. (b) True overcommit
                             (4 vCPUs pinned to 2 pCPUs with 8 host hogs): <b>scx_virt</b> stalls guest boot
-                            (9683.8&nbsp;ms vCPU0 wait, no guest metrics), marking a hard scope boundary.
+                            (9683.8&nbsp;ms vCPU0 wait, no guest metrics).
                         </p>
                     </div>
 
@@ -405,36 +405,36 @@
         <div class="container is-max-desktop">
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3">Scope, Limitations &amp; Negative Result</h2>
+                    <h2 class="title is-3">Scope and Limitations</h2>
                     <div class="content has-text-justified">
                         <div class="negative-callout">
-                            <strong>True vCPU overcommit is not solved.</strong>
-                            When 4 vCPUs share 2 reserved pCPUs under 8 unpinned host hogs, fixed local-DSQ placement
-                            with <code>SCX_ENQ_HEAD</code> and preempt kicks provides no rotation or bounded boost:
-                            <b>scx_virt</b> stalls guest boot (9683.77&nbsp;ms vCPU0 wait, no guest output),
-                            <code>scx_layered</code> degrades to 709.94&nbsp;ms <i>p</i><sub>99</sub>, and EEVDF
-                            completes at 5.96&nbsp;ms <i>p</i><sub>99</sub>. The prototype is therefore scoped strictly
-                            to <b>host-loaded shared VMs with spare pCPUs</b>.
+                            <strong>Overcommit failure (4 vCPUs / 2 pCPUs).</strong>
+                            When 4 vCPUs share 2 reserved pCPUs under 8 unpinned host hogs, head-of-line local-DSQ
+                            insertion with preempt kicks provides no rotation or service bound: <b>scx_virt</b> stalls
+                            guest boot (9683.77&nbsp;ms vCPU0 wait, no guest output), <code>scx_layered</code> degrades
+                            to 709.94&nbsp;ms <i>p</i><sub>99</sub>, and EEVDF completes at 5.96&nbsp;ms
+                            <i>p</i><sub>99</sub>.
                         </div>
-                        <ul>
-                            <li>
-                                <strong>Testbed noise and sample size.</strong> Evidence comes from a single WSL2
-                                nested-KVM host with Windows/Hyper-V background activity, non-interleaved runs,
-                                <i>n</i> = 3 at 4&times;, and <i>n</i> = 1 at 1&times;/2&times;. EEVDF
-                                <i>p</i><sub>99</sub> spans 4.8&times; across the three 4&times; runs.
-                            </li>
-                            <li>
-                                <strong>Experimental controls and baselines.</strong> Host-load control uses
-                                <code>taskset</code> affinity rather than cgroup cpuset isolation, and
-                                <code>scx_layered</code> is evaluated at one tuned configuration rather than an
-                                exhaustive parameter sweep.
-                            </li>
-                            <li>
-                                <strong>Unmeasured dimensions.</strong> Host application throughput/fairness, multi-VM
-                                isolation, and guest/KVM exit phase splits are not yet measured; an interleaved
-                                bare-metal evaluation is required before generalizing beyond this prototype.
-                            </li>
-                        </ul>
+                        <p>
+                            <strong>Operating regime.</strong> <code>scx_virt</code> assumes <i>m</i> &le; <i>k</i> &lt;
+                            <i>N</i>: each of the <i>m</i> guest vCPUs maps to a dedicated reserved pCPU among
+                            <i>k</i>, while the remaining <i>N</i> &minus; <i>k</i> pCPUs absorb host work.
+                        </p>
+                        <p>
+                            <strong>Experimental envelope.</strong> Measurements come from one WSL2 nested-KVM host
+                            (Ryzen 7 5800H, 16 logical CPUs) with non-interleaved runs (<i>n</i> = 3 at 4&times;,
+                            <i>n</i> = 1 at 1&times; and 2&times;; EEVDF <i>p</i><sub>99</sub> spans 4.8&times; across
+                            4&times; runs), <code>taskset</code> host-load affinity, and one tuned
+                            <code>scx_layered</code> configuration. Bare-metal interleaved reruns, cgroup cpuset
+                            controls, host-side fairness, multi-VM isolation, and KVM exit phase splits remain future
+                            work.
+                        </p>
+                        <p>
+                            <strong>System assumptions.</strong> The loader relies on QEMU thread naming
+                            (<code>CPU n/KVM</code>) and a static VM topology queried via QMP before attach. Dynamic
+                            vCPU hotplug and other VMMs (such as crosvm or Cloud Hypervisor) require an alternative
+                            classifier, such as cgroups or paravirtual scheduling hints.
+                        </p>
                     </div>
                 </div>
             </div>
