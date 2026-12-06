@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this prototype or the accompanying results, cite this project."
+title: "scx_virt: Host-Side vCPU-Aware sched_ext for Host-Loaded Shared VMs"
+type: software
+authors:
+  - family-names: "Huynh-Pham"
+    given-names: "Nhat-Trieu"
+    affiliation: "LG Electronics Development Vietnam"
+    email: "trieu2.huynh@lge.com"
+year: 2026
+date-released: "2026-12-06"
+version: "0.3-local"
+license: "GPL-2.0-only"
+repository-code: "https://github.com/trieu1162000/scx_virt"
+url: "https://trieu1162000.github.io/scx_virt/"
+abstract: >-
+  Host-side sched_ext prototype that identifies QEMU vCPU threads, places each
+  on a fixed pCPU with a short preemptible local-DSQ path, and steers
+  fully-affine host tasks away from the pCPUs reserved for vCPUs. Results are
+  local WSL2/nested-KVM evidence and do not cover true vCPU overcommit.
+keywords:
+  - sched_ext
+  - Linux
+  - KVM
+  - vCPU
+  - tail latency
