@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build a bootable initramfs from the Alpine minirootfs. This avoids the
-# virtio/ext4 module dance for local experiments.
+# Build a bootable initramfs from the Alpine minirootfs. This avoids
+# loading virtio and ext4 kernel modules for local experiments.
 #
 # Usage: ./build-initramfs.sh [init-script]
 set -euo pipefail

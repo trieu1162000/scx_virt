@@ -1,7 +1,7 @@
 # Expected results
 
 This file records what a successful reproduction should look like **before**
-looking at a new machine's numbers. The measured values from the author's
+looking at a new machine's numbers. The measured values from the reference
 testbed are in [`../measured/2026-12-06-final/`](../measured/2026-12-06-final/);
 they are not a universal target.
 
@@ -15,7 +15,7 @@ they are not a universal target.
 | C4: fixed placement + host steering improves the tail | `scx_virt` 4× | p99/p999 and vCPU0 wait below `scx_layered`; throughput flat or higher | p99 variance is large; report all runs |
 | C5: true overcommit is unsolved | 4 vCPUs / 2 pCPUs | `scx_virt` does not complete guest boot; `scx_layered` degrades | Negative result; do not present as solved |
 
-## Quantitative sanity ranges (author's testbed)
+## Quantitative sanity ranges (reference testbed)
 
 These are broad ranges from the three 4× runs, not acceptance thresholds:
 

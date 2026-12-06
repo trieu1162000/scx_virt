@@ -86,7 +86,9 @@ local-only evidence.
 | 2× | scx_virt | 119.74 | 224.09 | 595.19 | 9.582e9 | 3.09 |
 
 At 2× the p50 **regresses** from 62.67 µs to 119.74 µs while p99 improves.
-That trade-off is visible here and is not hidden by the headline table.
+That trade-off is visible here and is not hidden by the 4× summary table.
+
+![Guest latency, vCPU wait, throughput, and load scaling](figures/results.svg)
 
 ## 5. Trace evidence
 
@@ -103,6 +105,8 @@ about all sched_ext policies. Full traces are not included in the repository
 because they are large; the per-policy summaries are in
 [`results/measured/2026-12-06-final/traces/`](../results/measured/2026-12-06-final/traces/), and
 the trace harness can regenerate them.
+
+![Per-pCPU host-hog occupancy and true overcommit boundary](figures/trace.svg)
 
 ## 6. Negative result: true overcommit
 
@@ -158,7 +162,7 @@ tracepoints emit no events under this nested setup.
 **Baseline fairness.** `scx_layered` is evaluated with one tuned configuration,
 not an exhaustive parameter search. `scx_simple` is a generic example, not a
 vCPU-aware baseline. The comparison is therefore a scoped system comparison,
-not a SOTA ranking.
+not a general ranking across configurations.
 
 **Conclusion validity.** The mechanism is supported by trace occupancy and
 vCPU0 wait, but the experiment does not isolate the contribution of each of the
@@ -170,7 +174,7 @@ An ablation is future work.
 - A bare-metal host with controlled frequency, no Hyper-V noise, and ABBA
   interleaving over at least 5–10 repetitions.
 - A full cgroup cpuset control that moves all non-VM host tasks off the vCPU
-  pCPUs under EEVDF, to test whether static isolation alone explains the win.
+  pCPUs under EEVDF, to test whether static isolation alone explains the latency reduction.
 - A broader `scx_layered` tuning search and a vCPU-aware upstream baseline.
 - Multi-VM fairness and host-throughput measurements.
 - A guest-side and KVM-side phase split on bare metal.

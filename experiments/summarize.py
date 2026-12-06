@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recompute the headline table from per-run directories.
+"""Recompute the summary table from per-run directories.
 
 Usage:
   summarize.py <run-dir> [<run-dir> ...]

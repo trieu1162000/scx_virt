@@ -6,6 +6,6 @@ mkdir -p /tmp /run
 mount -t tmpfs tmpfs /tmp 2>/dev/null || true
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 echo
-echo "scx-virt-paper guest: initramfs shell"
+echo "scx_virt guest: initramfs shell"
 echo "CPUs: $(grep -c ^processor /proc/cpuinfo)"
 exec /bin/sh

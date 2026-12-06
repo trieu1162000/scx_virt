@@ -1,39 +1,38 @@
 # scx_virt: Host-Side vCPU-Aware sched_ext for Host-Loaded Shared VMs
 
-**Nhat-Trieu Huynh-Pham** — LG Electronics Development Vietnam
-
-**Project page:** <https://trieu1162000.github.io/scx_virt/> ·
-**Artifact:** this repository
-
 [![status: research prototype](https://img.shields.io/badge/status-research%20prototype-orange)](#scope-and-limitations)
+[![kernel: Linux 6.12+ sched_ext](https://img.shields.io/badge/kernel-Linux%206.12%2B%20sched__ext-informational)](docs/design.md)
 [![license: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue)](LICENSE)
 
-## Abstract
+## Overview
 
-A host scheduler sees QEMU vCPU threads as ordinary tasks. On a host-loaded
-shared machine, that blindness lets host work occupy the pCPU of a
-latency-sensitive vCPU and inflate guest tail latency. We present **scx_virt**,
-a small host-side **sched_ext** policy that (i) identifies QEMU vCPU threads
-by their `CPU n/KVM` comm, with QMP used to validate TIDs and supply the
-vCPU→pCPU assignment, (ii) places each vCPU on a fixed pCPU through a local DSQ
-with a 500 µs slice and a preempt kick, and (iii) steers fully-affine host tasks
-away from the pCPUs reserved for vCPUs. The policy is deliberately narrow: it
-tests whether host placement alone can move the tail without changing the guest
-kernel.
+A host scheduler sees QEMU vCPU threads as ordinary runnable tasks. On a
+host-loaded shared machine, that blindness lets host work occupy the pCPU of
+a latency-sensitive vCPU and inflate guest tail latency. **scx_virt** is a
+host-side **sched_ext** policy that (i) identifies QEMU vCPU threads by their
+`CPU n/KVM` comm, with QMP used to validate TIDs and supply the vCPU-to-pCPU
+assignment, (ii) places each vCPU on a fixed pCPU through a local DSQ with a
+500 µs slice and a preempt kick, and (iii) steers fully-affine host tasks away
+from the pCPUs reserved for vCPUs. The policy is deliberately narrow: it tests
+whether host placement alone can reduce guest tail latency without modifying
+the guest kernel.
 
 On a 2-vCPU Alpine guest under 4× unpinned host load, the prototype reduces
 median guest p99 from **1821.88 µs** (EEVDF) to **172.43 µs** and p999 from
 **5347.59 µs** to **555.42 µs**, while a tuned `scx_layered` vCPU layer reaches
-**245.97 µs** / **1276.98 µs**. The result is **local WSL2/nested-KVM
-evidence**: three repetitions, one workload, one layered configuration, and no
-bare-metal validation. True 4-vCPU/2-pCPU overcommit stalls guest boot and is
-**not** solved. The contribution is scoped to host-loaded shared VMs with spare
-pCPUs.
+**245.97 µs** / **1276.98 µs**. The evidence is **local WSL2/nested-KVM**:
+three repetitions at 4×, one synthetic workload, one layered configuration, and
+no bare-metal validation. True 4-vCPU/2-pCPU overcommit stalls guest boot and
+is **not** solved; the contribution is scoped to host-loaded shared VMs with
+spare pCPUs.
 
-## Headline result
+![scx_virt system architecture](docs/figures/mechanism.svg)
+
+## Summary of results
 
 2-vCPU guest, 16-pCPU WSL2 host, 8 unpinned host `yes` hogs (4×), 10 s
-measurement. Values are medians of three runs; per-run data and ranges are in
+measurement window. Values are medians over `n = 3` repetitions; per-run data
+and min–max ranges are in
 [`results/measured/2026-12-06-final/`](results/measured/2026-12-06-final/).
 
 | Policy | p50 (µs) | p99 (µs) | p999 (µs) | Throughput (iterations) | vCPU0 wait (ms) | vCPU1 wait (ms) |
@@ -43,12 +42,16 @@ measurement. Values are medians of three runs; per-run data and ranges are in
 | `scx_layered` vCPU layer | 115.03 | 245.97 | 1276.98 | 8.689e9 | 5.96 | 53.39 |
 | **scx_virt** (500 µs) | **114.81** | **172.43** | **555.42** | **8.924e9** | **3.94** | 40.58 |
 
-`vCPU0` is the latency-sensitive vCPU (1 ms wakeup probe); `vCPU1` is the
-throughput vCPU. **scx_virt does not improve vCPU1 wait** in this cell — 40.58 ms
-versus 17.53 ms under EEVDF — and that trade-off is part of the result, not a
-hidden detail. Throughput counts loop iterations over the fixed 10 s window,
-not a normalized rate. The `scx_layered` baseline is one tuned configuration,
-not an exhaustive search for its best configuration.
+`vCPU0` carries the latency-sensitive 1 ms wakeup probe; `vCPU1` runs the
+throughput loop. **scx_virt does not improve vCPU1 wait** in this cell
+(40.58 ms versus 17.53 ms under EEVDF), and one `scx_virt` run exhibits a
+22.1 ms p999 outlier (retained in the median). Throughput counts raw loop
+iterations over the fixed 10 s window rather than a normalized rate. The
+`scx_layered` baseline represents one tuned configuration rather than an
+exhaustive parameter search, and true 4-vCPU/2-pCPU overcommit remains an
+unsolved negative result.
+
+![Guest wakeup latency, vCPU runqueue wait, throughput, and load scaling](docs/figures/results.svg)
 
 ## Repository layout
 
@@ -56,33 +59,43 @@ not an exhaustive search for its best configuration.
 src/            sched_ext policy (BPF C) and userspace loaders
 experiments/    guest image, A/B harness, trace capture, analysis
 results/        expected sanity ranges and measured per-run evidence
-docs/           design, evaluation, related work, artifact guide
-tests/          build/load and documentation checks
+figures/        reproducible LaTeX/TikZ/PGFPlots sources and render script
+docs/           design, evaluation, related work, artifact guide, rendered SVGs
+tests/          build/load, link, and public-tree checks
 ```
 
-## Build
+## Build and quick start
 
-Requirements: Linux with sched_ext, clang, bpftool, libbpf, pkg-config, and
-kernel BTF (`/sys/kernel/btf/vmlinux`).
+Requirements: Linux with `sched_ext`, `clang`, `bpftool`, `libbpf`,
+`pkg-config`, and kernel BTF (`/sys/kernel/btf/vmlinux`). Regenerating the
+vector figures additionally requires `pdflatex` and `pdftocairo`.
 
 ```bash
 make          # builds build/scx_virt and build/vcpu_vtime
-make check    # shell/Python static checks
+make check    # shell, Python, link, and public-tree static checks
+make figures  # compiles figures/*.tex into docs/figures/*.svg
 ```
 
-Loading the scheduler and running the VM require root. The artifact guide
-explains the guest image, QEMU, QMP, ftrace, and baseline setup.
+Loading the scheduler and running the VM require root. See
+[`docs/artifact-guide.md`](docs/artifact-guide.md) for guest image preparation,
+QEMU/QMP setup, ftrace capture, and baseline builds.
 
-## Reproduction
+## Reproduction and analysis
 
-Start with [`docs/artifact-guide.md`](docs/artifact-guide.md). The minimal path
-builds the prototype and runs the `scx_virt` versus EEVDF cell; the full path
-rebuilds the `scx_simple` and `scx_layered` baselines and the overcommit
-negative test.
+The minimal path builds the prototype and runs the `scx_virt` versus EEVDF
+4× cell; the full path rebuilds the `scx_simple` and `scx_layered` baselines
+and executes the overcommit negative test:
 
 ```bash
 make
 sudo make exp-smoke
+```
+
+To recompute the summary CSV and median table directly from the committed
+measurements:
+
+```bash
+python3 experiments/summarize.py --table results/measured/2026-12-06-final/raw
 ```
 
 ## Documentation
@@ -97,22 +110,32 @@ sudo make exp-smoke
 
 - Evidence is local WSL2/nested-KVM only; a bare-metal, interleaved rerun is
   required before any general performance claim.
-- Only three repetitions at 4×; 1× and 2× are single runs. Tail percentiles are
-  noisy, and the per-run spread is reported in `results/`.
-- The host-load control is task affinity, not a full cgroup cpuset isolation.
+- Only three repetitions at 4× (`n = 3`); 1× and 2× are single runs (`n = 1`).
+  Tail percentiles are noisy, and per-run spreads are reported in `results/`.
+- Host-load isolation relies on task affinity rather than cgroup cpusets.
 - Only one tuned `scx_layered` configuration is compared.
 - Host throughput/fairness, multi-VM isolation, and guest-side phase splits are
   not measured.
 - True vCPU overcommit (4 vCPUs on 2 pCPUs) fails: the guest does not boot
-  under `scx_virt`, and `scx_layered` also degrades badly. This is a scope
-  boundary, not a solved case.
+  under `scx_virt`, and `scx_layered` degrades severely.
 - The prototype is not production code: it assumes a cooperative VM manager,
   QEMU thread naming/QMP, and a host with spare pCPUs.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). The artifact is a research prototype; the
-numbers above are local measurements, not a published performance claim.
+If you use this artifact, cite [`CITATION.cff`](CITATION.cff) or use:
+
+```bibtex
+@software{scx_virt2026,
+  title  = {scx\_virt: Host-Side vCPU-Aware sched\_ext for Host-Loaded Shared VMs},
+  author = {{scx\_virt contributors}},
+  year   = {2026},
+  url    = {https://github.com/trieu1162000/scx_virt}
+}
+```
+
+The artifact is a research prototype; the numbers above are local WSL2
+measurements rather than a general performance claim.
 
 ## License
 

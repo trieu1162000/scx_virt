@@ -1,6 +1,6 @@
 # Measured results: 2026-12-06-final
 
-This directory is the curated measurement set behind the headline table in the
+This directory is the curated measurement set behind the summary tables in the
 top-level README and `docs/evaluation.md`.
 
 ## Provenance

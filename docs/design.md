@@ -31,7 +31,7 @@ negative result in [`evaluation.md`](evaluation.md).
 
 Goals:
 
-1. Recognise vCPU threads without guest cooperation or guest kernel changes.
+1. Recognize vCPU threads without guest cooperation or guest kernel changes.
 2. Keep a vCPU on its assigned pCPU and let it preempt host work immediately.
 3. Keep fully-affine host tasks off the reserved pCPUs.
 4. Respect task affinity: never insert a task into a local DSQ whose CPU is

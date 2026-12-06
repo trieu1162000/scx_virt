@@ -22,8 +22,7 @@ negative result.
 | C5: true overcommit is unsolved | 4 vCPU / 2 pCPU | `make exp-overcommit` | `scx_virt` stalls guest boot; layered degrades |
 
 The quantitative sanity ranges are in
-[`../results/expected/README.md`](../results/expected/README.md). The author's
-measured set is in
+[`../results/expected/README.md`](../results/expected/README.md). The reference measurement set is in
 [`../results/measured/2026-12-06-final/`](../results/measured/2026-12-06-final/).
 
 ## 2. Test environment
@@ -103,7 +102,7 @@ cd ../..
 reported runs. `build-initramfs.sh` builds a static `latprobe` and packs the
 initramfs. The QEMU launch is in `experiments/guest/start-guest.sh`.
 
-## 7. Basic test (kick the tires)
+## 7. Minimal functional test
 
 ```bash
 sudo make exp-smoke
@@ -145,7 +144,7 @@ sudo OUT=/tmp/scx-virt-runs REPS=5 make exp-main
 ## 9. Expected results and tolerance
 
 See [`../results/expected/README.md`](../results/expected/README.md). The
-ordering is the claim; absolute values depend on the host. The author's medians
+ordering is the claim; absolute values depend on the host. The reference medians
 and per-run ranges are in
 [`../results/measured/2026-12-06-final/README.md`](../results/measured/2026-12-06-final/README.md).
 Do not rewrite the expected file to match a different machine; report the

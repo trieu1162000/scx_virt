@@ -31,7 +31,7 @@ fi
 # A few tools useful for scheduling experiments. If the image is rebuilt
 # without network, these may be absent; the shell and busybox still work.
 cat >rootfs/etc/motd <<'EOF'
-scx-virt-paper guest
+scx_virt guest
 - use `yes`/`sh` loops for CPU load
 - `ip addr` for network
 EOF
