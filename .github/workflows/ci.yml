@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install checks
+        run: sudo apt-get update && sudo apt-get install -y shellcheck python3
+      - name: Static checks
+        run: make check
+      - name: Commit message check
+        run: |
+          git log -1 --format=%B > /tmp/commit-msg
+          python3 tests/check-public.py --message-file /tmp/commit-msg
+
+  # GitHub-hosted kernels do not expose the sched_ext BTF used by the build.
+  # Enable this job on a self-hosted Linux runner with sched_ext and KVM by
+  # setting the repository variable SCX_BUILD_HOST=true.
+  build:
+    if: vars.SCX_BUILD_HOST == 'true'
+    runs-on: [self-hosted, linux, sched-ext]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make -j"$(nproc)"
+      - name: Load smoke test
+        run: sudo ./tests/smoke.sh
