@@ -1,0 +1,29 @@
+# Build outputs
+build/
+*.o
+*.skel.h
+third_party/
+
+# Guest image and runtime files
+experiments/guest/initramfs.cpio.gz
+experiments/guest/vmlinuz-virt
+experiments/guest/rootfs/
+experiments/guest/rootfs.ext4
+experiments/guest/minirootfs.tar.gz
+experiments/guest/qmp.sock
+experiments/guest/qemu.pid
+experiments/guest/guest.log
+experiments/guest/latprobe
+experiments/guest/test_tids.txt
+
+# Local experiment output (committed reference results live in results/)
+results/measured/*-local/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Editors
+.vscode/
+.idea/
+*.swp

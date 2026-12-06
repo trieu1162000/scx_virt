@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Build for the host-side vCPU feasibility prototype.
+#
+# Requirements: clang, bpftool, libbpf, pkg-config, and kernel BTF
+# (/sys/kernel/btf/vmlinux). Run as a normal user; loading the scheduler
+# requires root.
+
+CLANG   ?= clang
+CC      ?= cc
+BPFTOOL ?= bpftool
+
+ARCH := $(shell uname -m)
+ifeq ($(ARCH),x86_64)
+  BPF_ARCH := x86
+  MULTIARCH := x86_64-linux-gnu
+else ifeq ($(ARCH),aarch64)
+  BPF_ARCH := arm64
+  MULTIARCH := aarch64-linux-gnu
+else
+  $(error unsupported arch $(ARCH))
+endif
+
+LIBBPF_CFLAGS := $(shell pkg-config --cflags libbpf 2>/dev/null)
+LIBBPF_LIBS   := $(shell pkg-config --libs libbpf 2>/dev/null) -lelf -lz
+
+BPF_CFLAGS := -g -O2 -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -mcpu=v3 \
+	      -Wall -Wno-unused-function -Isrc/include -Ibuild \
+	      -I/usr/include/$(MULTIARCH)
+CFLAGS := -g -O2 -Wall -Wextra -Ibuild $(LIBBPF_CFLAGS)
+
+BINS := build/scx_virt build/vcpu_vtime
+
+.PHONY: all clean distclean
+
+all: $(BINS)
+
+build:
+	mkdir -p build
+
+build/vmlinux.h:
+	@mkdir -p build
+	./src/scripts/gen-vmlinux.sh $@
+
+build/%.bpf.o: src/bpf/%.bpf.c src/include/scx_min.h build/vmlinux.h | build
+	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
+
+build/%.skel.h: build/%.bpf.o
+	$(BPFTOOL) gen skeleton $< > $@
+
+build/scx_virt: src/loader/scx_virt.c build/scx_virt.skel.h
+	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
+
+build/vcpu_vtime: src/loader/vcpu_vtime.c build/vcpu_vtime.skel.h
+	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
+
+clean:
+	rm -f build/*.bpf.o build/*.skel.h $(BINS)
+
+distclean: clean
+	rm -f build/vmlinux.h
