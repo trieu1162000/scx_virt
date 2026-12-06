@@ -31,7 +31,7 @@ CFLAGS := -g -O2 -Wall -Wextra -Ibuild $(LIBBPF_CFLAGS)
 
 BINS := build/scx_virt build/vcpu_vtime
 
-.PHONY: all clean distclean check check-public install-hooks exp-smoke exp-main exp-trace exp-overcommit exp-all
+.PHONY: all clean distclean check check-public install-hooks figures exp-smoke exp-main exp-trace exp-overcommit exp-all
 
 all: $(BINS)
 
@@ -58,12 +58,12 @@ build/vcpu_vtime: src/loader/vcpu_vtime.c build/vcpu_vtime.skel.h
 check:
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck experiments/*.sh experiments/guest/*.sh experiments/tools/*.sh \
-			tests/*.sh src/scripts/*.sh .githooks/commit-msg; \
+			figures/*.sh tests/*.sh src/scripts/*.sh .githooks/commit-msg; \
 	else \
 		echo "shellcheck not installed; skipping shell lint"; \
 	fi
 	@python3 -m py_compile experiments/*.py experiments/guest/*.py tests/*.py
-	@bash -n experiments/*.sh experiments/guest/*.sh experiments/tools/*.sh tests/*.sh .githooks/commit-msg
+	@bash -n experiments/*.sh experiments/guest/*.sh experiments/tools/*.sh figures/*.sh tests/*.sh .githooks/commit-msg
 	@python3 tests/check-links.py
 	@python3 tests/check-public.py
 	@echo "static checks passed"
@@ -75,6 +75,9 @@ install-hooks:
 	git config core.hooksPath .githooks
 	chmod +x .githooks/commit-msg
 	@echo "installed .githooks/commit-msg"
+
+figures:
+	./figures/render.sh
 
 # These targets need root, sched_ext, and KVM. The scripts check privileges.
 exp-smoke:
