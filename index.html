@@ -6,26 +6,21 @@
     <meta name="description"
         content="scx_virt: Host-side vCPU-aware sched_ext placement for host-loaded shared VMs">
     <meta name="keywords"
-        content="scx_virt, sched_ext, eBPF, Linux scheduler, KVM, vCPU, tail latency, cloud">
-    <meta name="author" content="Nhat-Trieu Huynh-Pham">
+        content="scx_virt, sched_ext, eBPF, Linux scheduler, KVM, vCPU, tail latency">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="canonical" href="https://trieu1162000.github.io/scx_virt/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="scx_virt: Host-Side vCPU-Aware sched_ext for Host-Loaded Shared VMs">
     <meta property="og:description"
-        content="Host-side vCPU-aware sched_ext placement for host-loaded shared VMs.">
+        content="Host-side vCPU-aware sched_ext placement and host-task steering for host-loaded shared VMs.">
     <meta property="og:url" content="https://trieu1162000.github.io/scx_virt/">
     <meta name="twitter:card" content="summary_large_image">
     <title>scx_virt: Host-Side vCPU-Aware sched_ext for Host-Loaded Shared VMs</title>
 
     <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
     <link rel="stylesheet" href="./static/css/bulma.min.css">
-    <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-    <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
     <link rel="stylesheet" href="./static/css/index.css">
-    <link rel="stylesheet" href="./styles.css">
 </head>
 
 <body>
@@ -35,61 +30,55 @@
             <div class="container is-max-widescreen">
                 <div class="columns is-centered">
                     <div class="column has-text-centered">
-                        <h1 class="subtitle is-3 publication-title">
-                            <b>scx_virt:</b> Host-Side vCPU-Aware sched_ext for Host-Loaded Shared VMs
+                        <h1 class="title is-3 publication-title">
+                            <b>scx_virt:</b> Host-Side vCPU-Aware <code>sched_ext</code> for Host-Loaded Shared VMs
                         </h1>
-                        <div class="is-size-5 publication-authors">
-                            <span class="author-block">
-                                <a href="https://github.com/trieu1162000" target="_blank" rel="noopener">Nhat-Trieu Huynh-Pham</a><sup>1*</sup>
+                        <p class="is-size-5 publication-subtitle">
+                            Linux <code>sched_ext</code> Research Prototype &middot; Host-Side Virtualization Scheduling
+                        </p>
+                        <div class="publication-links">
+                            <span class="link-block">
+                                <a href="https://github.com/trieu1162000/scx_virt/tree/main/src" target="_blank"
+                                    rel="noopener" class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fas fa-code"></i></span>
+                                    <span>Code</span>
+                                </a>
                             </span>
-                        </div>
-                        <br>
-                        <div class="is-size-5 publication-authors">
-                            <span class="author-block"><sup>1</sup>LG Electronics Development Vietnam, Vietnam</span>
-                        </div>
-                        <br>
-                        <div class="is-size-5 thanks">
-                            <span class="author-block">Corresponding author:</span>
-                            <span class="author-block"><a href="mailto:trieu2.huynh@lge.com">trieu2.huynh@lge.com</a></span>
-                        </div>
-                        <div class="column has-text-centered">
-                            <div class="publication-links">
-                                <span class="link-block">
-                                    <a href="#results" class="external-link button is-normal is-rounded is-dark">
-                                        <span class="icon"><i class="fas fa-chart-line"></i></span>
-                                        <span>Results</span>
-                                    </a>
-                                </span>
-                                <span class="link-block">
-                                    <a href="https://github.com/trieu1162000/scx_virt/tree/main/src" target="_blank"
-                                        rel="noopener" class="external-link button is-normal is-rounded is-dark">
-                                        <span class="icon"><i class="fas fa-code"></i></span>
-                                        <span>Code</span>
-                                    </a>
-                                </span>
-                                <span class="link-block">
-                                    <a href="https://github.com/trieu1162000/scx_virt" target="_blank"
-                                        rel="noopener" class="external-link button is-normal is-rounded is-dark">
-                                        <span class="icon"><i class="fab fa-github"></i></span>
-                                        <span>GitHub</span>
-                                    </a>
-                                </span>
-                                <span class="link-block">
-                                    <a href="https://github.com/trieu1162000/scx_virt/blob/main/README.md" target="_blank"
-                                        rel="noopener" class="external-link button is-normal is-rounded is-dark">
-                                        <span class="icon"><i class="fas fa-book"></i></span>
-                                        <span>Docs</span>
-                                    </a>
-                                </span>
-                                <span class="link-block">
-                                    <a href="https://github.com/trieu1162000/scx_virt/blob/main/docs/artifact-guide.md"
-                                        target="_blank" rel="noopener"
-                                        class="external-link button is-normal is-rounded is-dark">
-                                        <span class="icon"><i class="fas fa-flask"></i></span>
-                                        <span>Artifact</span>
-                                    </a>
-                                </span>
-                            </div>
+                            <span class="link-block">
+                                <a href="https://github.com/trieu1162000/scx_virt" target="_blank"
+                                    rel="noopener" class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fab fa-github"></i></span>
+                                    <span>GitHub</span>
+                                </a>
+                            </span>
+                            <span class="link-block">
+                                <a href="https://github.com/trieu1162000/scx_virt/blob/main/docs/design.md"
+                                    target="_blank" rel="noopener"
+                                    class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fas fa-book"></i></span>
+                                    <span>Documentation</span>
+                                </a>
+                            </span>
+                            <span class="link-block">
+                                <a href="https://github.com/trieu1162000/scx_virt/blob/main/docs/artifact-guide.md"
+                                    target="_blank" rel="noopener"
+                                    class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fas fa-flask"></i></span>
+                                    <span>Artifact Guide</span>
+                                </a>
+                            </span>
+                            <span class="link-block">
+                                <a href="#results" class="button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fas fa-chart-bar"></i></span>
+                                    <span>Results</span>
+                                </a>
+                            </span>
+                            <span class="link-block">
+                                <a href="#BibTeX" class="button is-normal is-rounded is-dark">
+                                    <span class="icon"><i class="fas fa-quote-right"></i></span>
+                                    <span>BibTeX</span>
+                                </a>
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -99,14 +88,17 @@
 
     <section class="hero teaser">
         <div class="container is-max-desktop">
-            <div class="content has-text-centered">
-                <img src="assets/figures/problem.svg?v=20261206-9"
-                    alt="Host work occupying the pCPUs assigned to vCPUs and delaying vCPU execution"
-                    width="100%" />
-                <p class="is-size-6">
-                    <b>The baseline problem.</b> Host work can occupy the pCPUs that carry vCPUs. A vCPU then
-                    waits behind a host task before it can run guest code, turning host placement into guest tail
-                    latency. The policy targets this placement without changing the guest kernel.
+            <div class="figure-frame">
+                <img src="assets/figures/problem.svg"
+                    alt="Host-guest scheduling boundary and observed host placement under 4x contention">
+                <p class="figure-caption">
+                    <b>Figure 1. Host&ndash;guest visibility gap and observed placement under 4&times; host load.</b>
+                    (a) A host scheduler treats QEMU <code>CPU n/KVM</code> threads as ordinary tasks; unpinned host
+                    <code>yes</code> hogs contend on the pCPUs carrying guest vCPUs and inflate guest wakeup tail
+                    latency. (b) In local WSL2/nested-KVM traces, EEVDF allows 3.5% host-hog occupancy on CPU0
+                    (<i>p</i><sub>99</sub> = 1821.88&nbsp;&micro;s), whereas <b>scx_virt</b> reserves pCPUs
+                    <code>0..k&minus;1</code> for vCPUs and steers fully-affine host tasks onto
+                    <code>k..15</code> (<i>p</i><sub>99</sub> = 172.43&nbsp;&micro;s).
                 </p>
             </div>
         </div>
@@ -119,25 +111,27 @@
                     <h2 class="title is-3">Abstract</h2>
                     <div class="content has-text-justified">
                         <p>
-                            A host scheduler sees QEMU vCPU threads as ordinary tasks. On a host-loaded shared
-                            machine, that blindness lets host work occupy the pCPU of a latency-sensitive vCPU and
-                            inflate guest tail latency. We present <b>scx_virt</b>, a small host-side
-                            <b>sched_ext</b> policy that identifies QEMU vCPU threads by their
-                            <code>CPU n/KVM</code> comm, uses QMP to validate TIDs and supply the vCPU&rarr;pCPU
-                            assignment, pins each vCPU to a fixed pCPU with a 500&nbsp;&micro;s
-                            local-DSQ/preempt path, and steers fully-affine host tasks away from those pCPUs.
-                            For a host with <i>N</i> pCPUs, the policy reserves <i>k</i> pCPUs for vCPUs and
-                            leaves <i>N</i>&minus;<i>k</i> pCPUs for host work.
+                            A host scheduler sees QEMU vCPU threads as ordinary runnable tasks. On a host-loaded
+                            shared machine, that blindness lets host work occupy the pCPU of a latency-sensitive
+                            vCPU and inflate guest tail latency. We present <b>scx_virt</b>, a narrow host-side
+                            <code>sched_ext</code> policy that (i) identifies QEMU vCPU threads by their
+                            <code>CPU n/KVM</code> comm while using QMP <code>query-cpus-fast</code> to validate TIDs
+                            and supply the vCPU-to-pCPU assignment, (ii) places each vCPU onto a fixed pCPU via a
+                            local DSQ with a 500&nbsp;&micro;s slice and a preempt kick, and (iii) steers fully-affine
+                            host tasks away from the <i>k</i> pCPUs reserved for vCPUs onto the remaining
+                            <i>N</i>&minus;<i>k</i> host pCPUs.
                         </p>
                         <p>
-                            In the prototype evaluation, the policy reduces median
+                            On a 2-vCPU Alpine 6.12.115 guest under 4&times; unpinned host load (eight
+                            <code>yes</code> hogs on 16 logical pCPUs), <b>scx_virt</b> lowers median guest wakeup
                             <i>p</i><sub>99</sub> from <b>1821.88&nbsp;&micro;s</b> (EEVDF) and
-                            <b>14.10&nbsp;ms</b> (generic <code>scx_simple</code>) to <b>172.43&nbsp;&micro;s</b>, and
-                            beats a tuned <code>scx_layered</code> vCPU layer (<b>245.97&nbsp;&micro;s</b>) by 29.9%
-                            on <i>p</i><sub>99</sub>, 56.5% on <i>p</i><sub>999</sub>, and 2.7% on throughput.
-                            The design targets host-loaded shared VMs with spare pCPUs; true vCPU overcommit is
-                            <b>not solved</b> (the 4-vCPU/2-pCPU case stalls guest boot). All numbers are local
-                            WSL2/nested-KVM evidence, not final performance claims.
+                            <b>14103.51&nbsp;&micro;s</b> (generic <code>scx_simple</code>) to
+                            <b>172.43&nbsp;&micro;s</b>, and reduces <i>p</i><sub>99</sub> by 29.9% and
+                            <i>p</i><sub>999</sub> by 56.5% relative to a tuned <code>scx_layered</code> vCPU layer
+                            (<b>245.97&nbsp;&micro;s</b> / <b>1276.98&nbsp;&micro;s</b>). All measurements are local
+                            WSL2/nested-KVM evidence over three repetitions at 4&times;; true 4-vCPU/2-pCPU overcommit
+                            stalls guest boot and remains unsolved. The contribution is strictly scoped to host-loaded
+                            shared VMs with spare pCPUs.
                         </p>
                     </div>
                 </div>
@@ -152,39 +146,57 @@
                     <h2 class="title is-3">Method Overview</h2>
                     <div class="content has-text-justified">
                         <p>
-                            <b>scx_virt</b> bridges the host/guest scheduling boundary with three host-side
-                            decisions. The policy is deliberately narrow: it tests whether host placement alone can
-                            move the tail without changing the guest kernel.
+                            <b>scx_virt</b> isolates guest latency without modifying the guest kernel or hypervisor.
+                            It tests whether explicit host-side placement and preemption suffice when spare host pCPUs
+                            are available.
                         </p>
                     </div>
-                    <img id="model" width="100%" src="assets/figures/mechanism.svg?v=20261206-9"
-                        alt="Architecture of scx_virt host-side vCPU placement">
-                    <p class="is-size-7 has-text-centered">
-                        <b>scx_virt</b> architecture: vCPU classification, fixed local placement, and host-task
-                        steering.
-                    </p>
+
+                    <div class="figure-frame">
+                        <img src="assets/figures/mechanism.svg"
+                            alt="Architecture of scx_virt userspace loader and kernel sched_ext BPF policy">
+                        <p class="figure-caption">
+                            <b>Figure 2. Architecture of scx_virt.</b> The userspace loader validates QMP TIDs against
+                            <code>/proc/&lt;tid&gt;/comm</code> and pre-populates <code>vcpu_pcpu</code>. Inside
+                            <code>ops.enqueue</code>, the BPF policy classifies <code>CPU n/KVM</code> threads, enforces
+                            a cpumask guard, preempts host work on reserved pCPUs <code>[0..k&minus;1]</code>, and
+                            steers fully-affine host tasks across pCPUs <code>[k..N&minus;1]</code>.
+                        </p>
+                    </div>
 
                     <div class="content has-text-justified">
                         <ul>
-                            <li><strong>vCPU classification.</strong> QEMU vCPU threads are identified by their
-                                <code>CPU n/KVM</code> comm; QMP <code>query-cpus-fast</code> supplies the
-                                vCPU&rarr;host-TID mapping and the placement, and the harness validates every TID
-                                before attach.</li>
-                            <li><strong>Short preemptible vCPU path.</strong> Each vCPU enters the local DSQ of its
-                                assigned pCPU with a 500&nbsp;&micro;s slice and a preempt kick.</li>
-                            <li><strong>Host-task steering.</strong> Tasks with full affinity are steered to
-                                pCPUs <code>k..N&minus;1</code> (<code>k + pid % (N-k)</code>); restricted-affinity
-                                tasks stay on a generic host DSQ.</li>
+                            <li>
+                                <strong>vCPU classification and cpumask guard.</strong> The BPF classifier parses one-
+                                and two-digit <code>CPU n/KVM</code> comm strings (0&ndash;63) rather than relying on
+                                <code>bpf_get_ns_current_pid_tgid()</code> inside <code>ops.enqueue()</code>, where
+                                <code>current</code> need not equal the enqueued task. Before any local-DSQ insertion,
+                                <code>bpf_cpumask_test_cpu()</code> verifies affinity compatibility; mismatches fall
+                                back to a shared <code>VCPU_DSQ</code>.
+                            </li>
+                            <li>
+                                <strong>Fixed local-DSQ placement with preempt kick.</strong> Valid vCPU threads enter
+                                <code>SCX_DSQ_LOCAL_ON | cpu</code> at the head (<code>SCX_ENQ_HEAD</code>) with a
+                                500&nbsp;&micro;s slice and issue <code>scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT)</code>
+                                so a waking vCPU displaces any running host task immediately.
+                            </li>
+                            <li>
+                                <strong>Deterministic host-task steering.</strong> Host tasks with full affinity
+                                (<code>p-&gt;nr_cpus_allowed == N</code>) are steered to
+                                <code>k + (pid mod (N &minus; k))</code> with a 500&nbsp;&micro;s slice and
+                                <code>SCX_KICK_IDLE</code>; restricted-affinity host tasks fall back to
+                                <code>HOST_DSQ</code>, which <code>ops.dispatch()</code> drains after
+                                <code>VCPU_DSQ</code>.
+                            </li>
                         </ul>
                     </div>
 
-                    <div class="content has-text-centered">
-                        <p class="is-size-7">
-                            <b>Defaults:</b> vCPU slice 500&nbsp;&micro;s &nbsp;&middot;&nbsp;
-                            host slice 500&nbsp;&micro;s &nbsp;&middot;&nbsp;
-                            vCPU pCPUs 0..<i>k</i>&minus;1 (<i>k</i>=2 here) &nbsp;&middot;&nbsp;
-                            host steering pCPUs <i>k</i>..15
-                        </p>
+                    <div class="param-strip has-text-centered">
+                        <b>Evaluated parameters:</b>
+                        vCPU slice <code>500&nbsp;&micro;s</code> &nbsp;&middot;&nbsp;
+                        host slice <code>500&nbsp;&micro;s</code> &nbsp;&middot;&nbsp;
+                        reserved pCPUs <code>0..1</code> (<i>k</i> = 2) &nbsp;&middot;&nbsp;
+                        steered host pCPUs <code>2..15</code> (<i>N</i> = 16)
                     </div>
                 </div>
             </div>
@@ -195,30 +207,34 @@
         <div class="container is-max-desktop">
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3">Experimental Results</h2>
+                    <h2 class="title is-3">Experimental Evaluation</h2>
                     <div class="content has-text-justified">
                         <p>
-                            We evaluate <b>scx_virt</b> against <b>EEVDF</b>, generic upstream
-                            <code>scx_simple</code>, and a tuned <code>scx_layered</code> vCPU layer. The workload is
-                            a 2-vCPU Alpine 6.12.115 guest: a 1&nbsp;ms absolute wakeup thread on vCPU0 and a
-                            CPU-bound throughput thread on vCPU1. Eight unpinned host <code>yes</code> hogs run on
-                            16 pCPUs; each cell is 10&nbsp;s and the 4&times; values are the median of three runs.
+                            We evaluate <b>scx_virt</b> against Linux <b>EEVDF</b>, generic upstream
+                            <code>scx_simple</code>, and one tuned <code>scx_layered</code> vCPU layer
+                            (<code>CommPrefix: CPU</code>, <code>Grouped</code> across two CPUs, 500&nbsp;&micro;s
+                            slice, preempt enabled; open host layer) on an AMD Ryzen 7 5800H (16 logical pCPUs, WSL2
+                            kernel <code>6.18.54.1</code>, nested KVM, QEMU 10.2.1). A 2-vCPU Alpine 6.12.115 guest
+                            runs <code>latprobe</code> for 10&nbsp;s: a 1&nbsp;ms absolute wakeup thread on vCPU0 and
+                            a CPU-bound iteration loop on vCPU1 under eight unpinned host <code>yes</code> hogs
+                            (4&times; load).
                         </p>
                     </div>
 
+                    <p class="table-caption">
+                        <b>Table 1. 4&times; host-load summary (medians over <i>n</i> = 3 repetitions).</b>
+                        Lower is better for wakeup latency and runqueue wait; higher is better for loop iterations.
+                    </p>
                     <div class="table-container">
-                        <table class="table is-fullwidth is-striped is-hoverable"
+                        <table class="booktabs-table"
                             aria-label="Guest latency, throughput, and vCPU wait by policy">
-                            <caption class="is-sr-only">
-                                Guest latency, throughput, and vCPU wait by policy under 4× host load.
-                            </caption>
                             <thead>
                                 <tr>
                                     <th>Policy</th>
                                     <th class="has-text-right"><i>p</i><sub>50</sub> (&micro;s)</th>
                                     <th class="has-text-right"><i>p</i><sub>99</sub> (&micro;s)</th>
                                     <th class="has-text-right"><i>p</i><sub>999</sub> (&micro;s)</th>
-                                    <th class="has-text-right">Throughput (iterations)</th>
+                                    <th class="has-text-right">Throughput (iter)</th>
                                     <th class="has-text-right">vCPU0 wait (ms)</th>
                                     <th class="has-text-right">vCPU1 wait (ms)</th>
                                 </tr>
@@ -231,11 +247,11 @@
                                     <td class="has-text-right">5347.59</td>
                                     <td class="has-text-right">8.462e9</td>
                                     <td class="has-text-right">213.39</td>
-                                    <td class="has-text-right">17.53</td>
+                                    <td class="has-text-right"><b>17.53</b></td>
                                 </tr>
                                 <tr>
                                     <td><code>scx_simple</code></td>
-                                    <td class="has-text-right">106.88</td>
+                                    <td class="has-text-right"><b>106.88</b></td>
                                     <td class="has-text-right">14103.51</td>
                                     <td class="has-text-right">22852.69</td>
                                     <td class="has-text-right">8.915e9</td>
@@ -251,9 +267,9 @@
                                     <td class="has-text-right">5.96</td>
                                     <td class="has-text-right">53.39</td>
                                 </tr>
-                                <tr>
+                                <tr class="highlight-row">
                                     <td><b>scx_virt</b> (500&nbsp;&micro;s)</td>
-                                    <td class="has-text-right"><b>114.81</b></td>
+                                    <td class="has-text-right">114.81</td>
                                     <td class="has-text-right"><b>172.43</b></td>
                                     <td class="has-text-right"><b>555.42</b></td>
                                     <td class="has-text-right"><b>8.924e9</b></td>
@@ -263,24 +279,123 @@
                             </tbody>
                         </table>
                     </div>
-
-                    <p class="is-size-7 has-text-centered">
-                        Host-loaded shared VM, 4&times; unpinned host load, local WSL2/nested-KVM evidence.
-                        Lower is better for latency and wait. <b>scx_virt</b> does not optimize vCPU1 wait:
-                        40.58&nbsp;ms versus 17.53&nbsp;ms under EEVDF. Throughput is a raw 10&nbsp;s loop count.
+                    <p class="table-note">
+                        Values are descriptive medians over <i>n</i> = 3 runs; they are not significance tests.
+                        <b>scx_virt</b> does not optimize vCPU1 wait (40.58&nbsp;ms vs. 17.53&nbsp;ms under EEVDF),
+                        and one <b>scx_virt</b> run exhibits a 22.1&nbsp;ms <i>p</i><sub>999</sub> outlier (retained
+                        in the median). Throughput reports raw 10&nbsp;s loop counts, and <code>scx_layered</code>
+                        reflects a single tuned configuration.
                     </p>
 
-                    <img src="assets/figures/results.svg?v=20261206-9" alt="p99 latency by policy" width="100%">
-                    <p class="is-size-7 has-text-centered">
-                        <i>p</i><sub>99</sub> latency (log scale). <b>scx_virt</b> reduces <i>p</i><sub>99</sub> by
-                        90.5% versus EEVDF and 29.9% versus the tuned layered baseline.
-                    </p>
+                    <div class="figure-frame">
+                        <img src="assets/figures/results.svg"
+                            alt="Guest latency, vCPU wait, throughput, and load scaling charts">
+                        <p class="figure-caption">
+                            <b>Figure 3. Quantitative evaluation on the WSL2 nested-KVM testbed.</b>
+                            (a) Guest wakeup latency percentiles (log scale) with min&ndash;max ranges over <i>n</i> = 3
+                            runs at 4&times;. (b) Host vCPU runqueue wait from sampled <code>schedstat</code> deltas.
+                            (c) Raw 10&nbsp;s vCPU1 loop iterations. (d) <i>p</i><sub>99</sub> scaling from
+                            1&times; (2 hogs, <i>n</i> = 1) and 2&times; (4 hogs, <i>n</i> = 1) to 4&times; (8 hogs,
+                            <i>n</i> = 3).
+                        </p>
+                    </div>
 
-                    <img src="assets/figures/trace.svg?v=20261206-9" alt="Host-hog occupancy on the vCPU pCPU" width="100%">
-                    <p class="is-size-7 has-text-centered">
-                        Host-hog occupancy on CPU0. EEVDF leaves a <code>yes</code> hog on the vCPU pCPU for 3.5%
-                        of the placement window; <b>scx_virt</b> leaves zero host-hog time on CPU0/1.
-                    </p>
+                    <div class="figure-frame">
+                        <img src="assets/figures/trace.svg"
+                            alt="Per-pCPU host-hog occupancy and true overcommit negative result">
+                        <p class="figure-caption">
+                            <b>Figure 4. Trace-level mechanism verification and overcommit scope boundary.</b>
+                            (a) Host <code>yes</code> hog CPU share across all 16 pCPUs during a 3&nbsp;s
+                            <code>sched_switch</code> trace: <b>scx_virt</b> keeps reserved pCPUs 0&ndash;1 at 0.0%
+                            hog time while packing hogs onto pCPUs 7 and 9&ndash;14 (99.9%). (b) True overcommit
+                            (4 vCPUs pinned to 2 pCPUs with 8 host hogs): <b>scx_virt</b> stalls guest boot
+                            (9683.8&nbsp;ms vCPU0 wait, no guest metrics), marking a hard scope boundary.
+                        </p>
+                    </div>
+
+                    <details class="details-panel has-text-left">
+                        <summary>Per-run spread at 4&times; (<i>n</i> = 3) and 1&times;/2&times; single-run breakdown</summary>
+                        <div class="table-container">
+                            <table class="booktabs-table" aria-label="Per-run min-max ranges and 1x/2x results">
+                                <thead>
+                                    <tr>
+                                        <th>Cell / Policy</th>
+                                        <th class="has-text-right"><i>p</i><sub>50</sub> (&micro;s)</th>
+                                        <th class="has-text-right"><i>p</i><sub>99</sub> (&micro;s)</th>
+                                        <th class="has-text-right"><i>p</i><sub>999</sub> (&micro;s)</th>
+                                        <th class="has-text-right">Throughput (iter)</th>
+                                        <th class="has-text-right">vCPU0 wait (ms)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>4&times; EEVDF (range, <i>n</i>=3)</td>
+                                        <td class="has-text-right">84.31&ndash;117.68</td>
+                                        <td class="has-text-right">497.81&ndash;2376.52</td>
+                                        <td class="has-text-right">2441.14&ndash;5489.97</td>
+                                        <td class="has-text-right">8.461&ndash;8.550e9</td>
+                                        <td class="has-text-right">122.35&ndash;328.13</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4&times; <code>scx_simple</code> (range, <i>n</i>=3)</td>
+                                        <td class="has-text-right">101.28&ndash;111.40</td>
+                                        <td class="has-text-right">1109.63&ndash;24231.62</td>
+                                        <td class="has-text-right">13840.27&ndash;62364.00</td>
+                                        <td class="has-text-right">8.820&ndash;8.956e9</td>
+                                        <td class="has-text-right">270.10&ndash;781.12</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4&times; <code>scx_layered</code> (range, <i>n</i>=3)</td>
+                                        <td class="has-text-right">105.91&ndash;120.49</td>
+                                        <td class="has-text-right">219.93&ndash;270.51</td>
+                                        <td class="has-text-right">1182.82&ndash;2341.88</td>
+                                        <td class="has-text-right">8.644&ndash;8.817e9</td>
+                                        <td class="has-text-right">2.74&ndash;14.71</td>
+                                    </tr>
+                                    <tr>
+                                        <td>4&times; <b>scx_virt</b> (range, <i>n</i>=3)</td>
+                                        <td class="has-text-right">113.00&ndash;124.93</td>
+                                        <td class="has-text-right">165.89&ndash;285.35</td>
+                                        <td class="has-text-right">541.77&ndash;22117.51</td>
+                                        <td class="has-text-right">8.703&ndash;9.019e9</td>
+                                        <td class="has-text-right">2.84&ndash;12.62</td>
+                                    </tr>
+                                    <tr>
+                                        <td>1&times; EEVDF (<i>n</i>=1)</td>
+                                        <td class="has-text-right">107.37</td>
+                                        <td class="has-text-right">266.40</td>
+                                        <td class="has-text-right">2090.88</td>
+                                        <td class="has-text-right">9.603e9</td>
+                                        <td class="has-text-right">52.29</td>
+                                    </tr>
+                                    <tr>
+                                        <td>1&times; <b>scx_virt</b> (<i>n</i>=1)</td>
+                                        <td class="has-text-right">104.56</td>
+                                        <td class="has-text-right">168.76</td>
+                                        <td class="has-text-right">297.38</td>
+                                        <td class="has-text-right">9.856e9</td>
+                                        <td class="has-text-right">5.84</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2&times; EEVDF (<i>n</i>=1)</td>
+                                        <td class="has-text-right">62.67</td>
+                                        <td class="has-text-right">360.02</td>
+                                        <td class="has-text-right">2323.16</td>
+                                        <td class="has-text-right">9.266e9</td>
+                                        <td class="has-text-right">69.78</td>
+                                    </tr>
+                                    <tr>
+                                        <td>2&times; <b>scx_virt</b> (<i>n</i>=1)</td>
+                                        <td class="has-text-right">119.74</td>
+                                        <td class="has-text-right">224.09</td>
+                                        <td class="has-text-right">595.19</td>
+                                        <td class="has-text-right">9.582e9</td>
+                                        <td class="has-text-right">3.09</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
                 </div>
             </div>
         </div>
@@ -290,21 +405,36 @@
         <div class="container is-max-desktop">
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3">Scope and Negative Result</h2>
+                    <h2 class="title is-3">Scope, Limitations &amp; Negative Result</h2>
                     <div class="content has-text-justified">
-                        <p>
-                            <b>True overcommit is not solved.</b> With 4 vCPUs on 2 pCPUs and eight host hogs,
-                            <b>scx_virt</b> stalls guest boot, <code>scx_layered</code> reaches 709&nbsp;ms
-                            <i>p</i><sub>99</sub>, and EEVDF reaches 5.96&nbsp;ms <i>p</i><sub>99</sub>. The result is
-                            therefore scoped to <b>host-loaded shared VMs with spare pCPUs</b>, not
-                            &ldquo;overcommitted VMs&rdquo;.
-                        </p>
-                        <p>
-                            Additional limits: WSL2/Hyper-V noise; three repetitions only at 4&times;; no full cgroup
-                            cpuset control; one tuned <code>scx_layered</code> configuration; no guest-side phase
-                            split; host throughput/fairness and multi-VM are not yet measured. A bare-metal,
-                            interleaved rerun is the next gate.
-                        </p>
+                        <div class="negative-callout">
+                            <strong>True vCPU overcommit is not solved.</strong>
+                            When 4 vCPUs share 2 reserved pCPUs under 8 unpinned host hogs, fixed local-DSQ placement
+                            with <code>SCX_ENQ_HEAD</code> and preempt kicks provides no rotation or bounded boost:
+                            <b>scx_virt</b> stalls guest boot (9683.77&nbsp;ms vCPU0 wait, no guest output),
+                            <code>scx_layered</code> degrades to 709.94&nbsp;ms <i>p</i><sub>99</sub>, and EEVDF
+                            completes at 5.96&nbsp;ms <i>p</i><sub>99</sub>. The prototype is therefore scoped strictly
+                            to <b>host-loaded shared VMs with spare pCPUs</b>.
+                        </div>
+                        <ul>
+                            <li>
+                                <strong>Testbed noise and sample size.</strong> Evidence comes from a single WSL2
+                                nested-KVM host with Windows/Hyper-V background activity, non-interleaved runs,
+                                <i>n</i> = 3 at 4&times;, and <i>n</i> = 1 at 1&times;/2&times;. EEVDF
+                                <i>p</i><sub>99</sub> spans 4.8&times; across the three 4&times; runs.
+                            </li>
+                            <li>
+                                <strong>Experimental controls and baselines.</strong> Host-load control uses
+                                <code>taskset</code> affinity rather than cgroup cpuset isolation, and
+                                <code>scx_layered</code> is evaluated at one tuned configuration rather than an
+                                exhaustive parameter sweep.
+                            </li>
+                            <li>
+                                <strong>Unmeasured dimensions.</strong> Host application throughput/fairness, multi-VM
+                                isolation, and guest/KVM exit phase splits are not yet measured; an interleaved
+                                bare-metal evaluation is required before generalizing beyond this prototype.
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -312,16 +442,44 @@
     </section>
 
     <section class="section hero is-light">
-        <div class="container is-max-desktop content has-text-centered">
-            <h2 class="title is-3">Project</h2>
-            <p class="content has-text-justified">
-                The prototype source and reproduction guide are available in the public repository.
-            </p>
-            <a class="button is-normal is-rounded is-dark" href="https://github.com/trieu1162000/scx_virt/tree/main/src"
-                target="_blank" rel="noopener">
-                <span class="icon"><i class="fas fa-code"></i></span>
-                <span>Prototype source</span>
-            </a>
+        <div class="container is-max-desktop">
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3">Reproducibility</h2>
+                    <div class="content has-text-justified">
+                        <p>
+                            The source code, guest image scripts, A/B evaluation harness, curated raw logs, and
+                            LaTeX figure sources are self-contained in the public repository. See the
+                            <a href="https://github.com/trieu1162000/scx_virt/blob/main/docs/artifact-guide.md"
+                                target="_blank" rel="noopener">Artifact Guide</a> for kernel prerequisites and full
+                            experiment instructions.
+                        </p>
+                    </div>
+                    <div class="code-block-wrap">
+                        <button class="copy-btn" type="button" onclick="copyText('repro-cmd', this)">Copy</button>
+                        <pre><code id="repro-cmd">git clone https://github.com/trieu1162000/scx_virt.git
+cd scx_virt
+make &amp;&amp; make check
+sudo make exp-smoke
+python3 experiments/summarize.py --table results/measured/2026-12-06-final/raw</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="BibTeX">
+        <div class="container is-max-desktop content">
+            <h2 class="title is-3 has-text-centered">BibTeX</h2>
+            <div class="code-block-wrap">
+                <button class="copy-btn" type="button" onclick="copyText('bibtex-entry', this)">Copy</button>
+                <pre><code id="bibtex-entry">@software{scx_virt2026,
+  title  = {scx\_virt: Host-Side vCPU-Aware sched\_ext for Host-Loaded Shared VMs},
+  author = {{scx\_virt contributors}},
+  year   = {2026},
+  url    = {https://github.com/trieu1162000/scx_virt}
+}</code></pre>
+            </div>
         </div>
     </section>
 
@@ -335,21 +493,35 @@
             </div>
             <div class="columns is-centered">
                 <div class="column is-8">
-                    <div class="content">
+                    <div class="content has-text-centered">
                         <p>
-                            This website is licensed under a <a rel="license noopener" target="_blank"
-                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
-                                Commons Attribution-ShareAlike 4.0 International License</a>.
+                            Documentation and website content are licensed under a
+                            <a rel="license noopener" target="_blank"
+                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons
+                                Attribution-ShareAlike 4.0 International License</a>; prototype code is
+                            GPL-2.0-only.
                         </p>
                         <p class="is-size-7">
-                            Project page · 2026. Page structure follows the academic project-page style of
-                            <a href="https://trieu1162000.github.io/scx_fcp/">scx_fcp</a>.
+                            Website layout adapted from the <a href="https://github.com/nerfies/nerfies.github.io"
+                                target="_blank" rel="noopener">Nerfies</a> academic project-page template.
                         </p>
                     </div>
                 </div>
             </div>
         </div>
     </footer>
+
+    <script>
+        function copyText(id, btn) {
+            var el = document.getElementById(id);
+            if (!el || !navigator.clipboard) return;
+            navigator.clipboard.writeText(el.textContent).then(function () {
+                var orig = btn.textContent;
+                btn.textContent = "Copied";
+                setTimeout(function () { btn.textContent = orig; }, 1500);
+            });
+        }
+    </script>
 
 </body>
 
