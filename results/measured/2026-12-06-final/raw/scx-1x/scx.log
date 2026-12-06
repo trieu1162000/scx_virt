@@ -1,0 +1,65 @@
+loaded 2 vCPU thread ids
+vcpu_targets:63673->1 63672->0
+pidns dev=4 ino=4026532261
+vcpu_host running; Ctrl-C to unload
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=102 vwait_avg_ns=12305 vwait_max_ns=80642 kick_host=0 curr_vcpu=0
+enq=41010 vcpu_enq=783 host_enq=40227 vcpu_disp=0 host_disp=214 | sel=39494 sel_vcpu=0 run=41012 run_vcpu=784 stop=41007 stop_vcpu=783 seen=2866
+vcpu_seen_map=2/2
+vcpu_cpu:63673->0 63672->1
+vwait_n=491 vwait_avg_ns=12273 vwait_max_ns=102543 kick_host=0 curr_vcpu=0
+enq=70747 vcpu_enq=2152 host_enq=68595 vcpu_disp=0 host_disp=354 | sel=67214 sel_vcpu=0 run=70752 run_vcpu=2153 stop=70749 stop_vcpu=2153 seen=8140
+vcpu_seen_map=2/2
+vcpu_cpu:63673->0 63672->1
+vwait_n=529 vwait_avg_ns=12631 vwait_max_ns=102543 kick_host=0 curr_vcpu=0
+enq=75321 vcpu_enq=2195 host_enq=73126 vcpu_disp=0 host_disp=409 | sel=71177 sel_vcpu=0 run=75324 run_vcpu=2196 stop=75321 stop_vcpu=2196 seen=8312
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=1141 vwait_avg_ns=12429 vwait_max_ns=114165 kick_host=0 curr_vcpu=0
+enq=80446 vcpu_enq=2893 host_enq=77553 vcpu_disp=0 host_disp=498 | sel=75008 sel_vcpu=0 run=80450 run_vcpu=2894 stop=80446 stop_vcpu=2893 seen=11026
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=3135 vwait_avg_ns=12482 vwait_max_ns=125357 kick_host=0 curr_vcpu=0
+enq=86881 vcpu_enq=5137 host_enq=81744 vcpu_disp=0 host_disp=764 | sel=78424 sel_vcpu=0 run=86885 run_vcpu=5138 stop=86881 stop_vcpu=5137 seen=19752
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=5126 vwait_avg_ns=12517 vwait_max_ns=147850 kick_host=0 curr_vcpu=0
+enq=93634 vcpu_enq=7380 host_enq=86254 vcpu_disp=0 host_disp=1034 | sel=82151 sel_vcpu=0 run=93638 run_vcpu=7381 stop=93634 stop_vcpu=7380 seen=28473
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=7121 vwait_avg_ns=12520 vwait_max_ns=147850 kick_host=0 curr_vcpu=0
+enq=101276 vcpu_enq=9627 host_enq=91649 vcpu_disp=0 host_disp=1341 | sel=86713 sel_vcpu=0 run=101280 run_vcpu=9629 stop=101276 stop_vcpu=9628 seen=37212
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=9108 vwait_avg_ns=12551 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=107837 vcpu_enq=11864 host_enq=95973 vcpu_disp=0 host_disp=1620 | sel=90250 sel_vcpu=0 run=107842 run_vcpu=11866 stop=107837 stop_vcpu=11865 seen=45910
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=11102 vwait_avg_ns=12569 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=114379 vcpu_enq=14108 host_enq=100271 vcpu_disp=0 host_disp=1883 | sel=93781 sel_vcpu=0 run=114384 run_vcpu=14110 stop=114380 stop_vcpu=14109 seen=54636
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=13095 vwait_avg_ns=12533 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=121009 vcpu_enq=16353 host_enq=104656 vcpu_disp=0 host_disp=2177 | sel=97365 sel_vcpu=0 run=121013 run_vcpu=16355 stop=121009 stop_vcpu=16354 seen=63365
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=15092 vwait_avg_ns=12591 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=128466 vcpu_enq=18601 host_enq=109865 vcpu_disp=0 host_disp=2447 | sel=101781 sel_vcpu=0 run=128471 run_vcpu=18603 stop=128467 stop_vcpu=18602 seen=72106
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=17086 vwait_avg_ns=12556 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=134892 vcpu_enq=20847 host_enq=114045 vcpu_disp=0 host_disp=2716 | sel=105189 sel_vcpu=0 run=134897 run_vcpu=20849 stop=134893 stop_vcpu=20848 seen=80840
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->0
+vwait_n=19081 vwait_avg_ns=12490 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=141263 vcpu_enq=23092 host_enq=118171 vcpu_disp=0 host_disp=2982 | sel=108531 sel_vcpu=0 run=141267 run_vcpu=23094 stop=141263 stop_vcpu=23093 seen=89570
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->1
+vwait_n=20494 vwait_avg_ns=12469 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=147768 vcpu_enq=24717 host_enq=123047 vcpu_disp=0 host_disp=3225 | sel=112667 sel_vcpu=0 run=147777 run_vcpu=24720 stop=147773 stop_vcpu=24720 seen=95889
+vcpu_seen_map=2/2
+vcpu_cpu:63673->1 63672->1
+vwait_n=20494 vwait_avg_ns=12469 vwait_max_ns=662206 kick_host=0 curr_vcpu=0
+enq=148396 vcpu_enq=24717 host_enq=123679 vcpu_disp=0 host_disp=3227 | sel=113216 sel_vcpu=0 run=148410 run_vcpu=24720 stop=148406 stop_vcpu=24720 seen=95889
+unloaded

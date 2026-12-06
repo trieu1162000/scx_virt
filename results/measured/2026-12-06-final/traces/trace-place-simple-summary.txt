@@ -1,0 +1,9 @@
+trace=trace-place-simple/trace.txt span_ms=1003.9
+cpu0: switches=1714 vcpu=0.1% host_hog=0.0% idle=96.4% other=3.6%
+cpu1: switches=1542 vcpu=0.3% host_hog=0.0% idle=95.6% other=4.2%
+cpu4: switches=80 vcpu=0.0% host_hog=0.0% idle=99.6% other=0.4%
+cpu9: switches=58 vcpu=0.0% host_hog=0.0% idle=99.8% other=0.2%
+cpu10: switches=1660 vcpu=0.0% host_hog=0.0% idle=95.7% other=4.3%
+cpu11: switches=1368 vcpu=0.0% host_hog=0.0% idle=96.7% other=3.3%
+cpu12: switches=200 vcpu=0.0% host_hog=0.0% idle=99.3% other=0.7%
+cpu14: switches=36 vcpu=0.0% host_hog=0.0% idle=99.8% other=0.2%

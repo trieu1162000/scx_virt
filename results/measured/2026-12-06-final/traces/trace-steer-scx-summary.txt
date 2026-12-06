@@ -1,0 +1,15 @@
+trace=trace-steer-scx/trace.txt span_ms=3007.6
+cpu0: switches=12039 vcpu=8.9% host_hog=0.0% idle=91.1% other=0.0%
+cpu2: switches=928 vcpu=0.0% host_hog=0.0% idle=95.5% other=4.5%
+cpu3: switches=6844 vcpu=0.0% host_hog=0.0% idle=94.6% other=5.4%
+cpu4: switches=502 vcpu=0.0% host_hog=0.0% idle=98.5% other=1.5%
+cpu5: switches=2100 vcpu=0.0% host_hog=0.0% idle=97.5% other=2.5%
+cpu6: switches=128 vcpu=0.0% host_hog=0.0% idle=98.6% other=1.4%
+cpu7: switches=690 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu9: switches=648 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu10: switches=1212 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu11: switches=1208 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu12: switches=1448 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu13: switches=1424 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu14: switches=978 vcpu=0.0% host_hog=99.9% idle=0.1% other=0.0%
+cpu15: switches=1028 vcpu=0.0% host_hog=0.0% idle=98.1% other=1.9%

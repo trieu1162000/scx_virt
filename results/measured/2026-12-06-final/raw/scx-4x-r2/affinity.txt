@@ -1,0 +1,6 @@
+pid 62517's current affinity list: 0-15
+pid 62517's new affinity list: 0
+Cpus_allowed_list:	0
+pid 62518's current affinity list: 0-15
+pid 62518's new affinity list: 1
+Cpus_allowed_list:	1

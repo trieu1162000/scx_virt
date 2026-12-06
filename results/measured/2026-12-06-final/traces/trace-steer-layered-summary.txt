@@ -1,0 +1,12 @@
+trace=trace-steer-layered/trace.txt span_ms=3003.4
+cpu0: switches=9801 vcpu=26.7% host_hog=0.0% idle=73.2% other=0.1%
+cpu2: switches=2871 vcpu=0.0% host_hog=54.0% idle=36.4% other=9.6%
+cpu3: switches=4258 vcpu=0.0% host_hog=11.9% idle=80.2% other=8.0%
+cpu4: switches=2936 vcpu=0.0% host_hog=11.6% idle=83.3% other=5.1%
+cpu6: switches=81 vcpu=0.0% host_hog=97.5% idle=2.3% other=0.1%
+cpu7: switches=1492 vcpu=0.0% host_hog=46.6% idle=47.4% other=5.9%
+cpu8: switches=2177 vcpu=0.0% host_hog=20.8% idle=76.6% other=2.5%
+cpu10: switches=2295 vcpu=0.0% host_hog=41.4% idle=54.2% other=4.5%
+cpu11: switches=1389 vcpu=0.0% host_hog=3.4% idle=91.5% other=5.1%
+cpu12: switches=2731 vcpu=0.0% host_hog=15.4% idle=79.3% other=5.4%
+cpu15: switches=1736 vcpu=0.0% host_hog=28.8% idle=66.5% other=4.7%

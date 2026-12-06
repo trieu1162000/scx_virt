@@ -1,0 +1,6 @@
+pid 63808's current affinity list: 0-15
+pid 63808's new affinity list: 0
+Cpus_allowed_list:	0
+pid 63809's current affinity list: 0-15
+pid 63809's new affinity list: 1
+Cpus_allowed_list:	1
