@@ -1,0 +1,8 @@
+# The project page is the only tracked tree on this branch.
+build/
+experiments/
+tests/
+results/
+src/
+docs/
+third_party/
