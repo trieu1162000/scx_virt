@@ -1,5 +1,6 @@
 # Build outputs
 build/
+build-arm64/
 figures/build/
 *.o
 *.skel.h
