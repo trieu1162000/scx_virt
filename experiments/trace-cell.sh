@@ -157,7 +157,8 @@ echo 0 >"$TR/tracing_on"
 echo >"$TR/trace"
 echo mono >"$TR/trace_clock"
 echo 32768 >"$TR/buffer_size_kb"
-echo 0 >"$TR/set_event_pid"
+: >"$TR/set_event_pid"
+[[ -e "$TR/set_event_notrace_pid" ]] && : >"$TR/set_event_notrace_pid"
 # A disabled subsystem parent silently suppresses child events. Enable the
 # parents, then switch every child off and re-enable only the tracepoints we
 # need. This avoids tracing all sched/KVM events.
