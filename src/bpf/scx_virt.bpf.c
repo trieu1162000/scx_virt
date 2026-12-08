@@ -230,8 +230,7 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 				    vtime_now - tctx->credit_ns : 0;
 
 		p->scx.dsq_vtime = vtime;
-		scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, slice, vtime,
-					 SCX_ENQ_HEAD);
+		scx_bpf_dsq_insert(p, BOOST_DSQ, slice, SCX_ENQ_HEAD);
 		return;
 	}
 
@@ -279,6 +278,11 @@ void BPF_STRUCT_OPS(scx_virt_running, struct task_struct *p)
 	if (!tctx) {
 		set_cpu_state(cpu, CPU_STATE_UNCREDITED);
 		return;
+	}
+	if (tctx->yield_urgent) {
+		tctx->yield_urgent = 0;
+		if (pending_urgent)
+			__sync_fetch_and_add(&pending_urgent, -1);
 	}
 	tctx->run_start_ns = scx_bpf_now();
 	if (time_before(vtime_now, p->scx.dsq_vtime))
@@ -328,8 +332,10 @@ bool BPF_STRUCT_OPS(scx_virt_yield, struct task_struct *from,
 	from->scx.slice = 0;
 	from_ctx->credit_ns = 0;
 	to_ctx->credit_ns = cmax_ns;
-	to_ctx->yield_urgent = 1;
-	__sync_fetch_and_add(&pending_urgent, 1);
+	if (!to_ctx->yield_urgent) {
+		to_ctx->yield_urgent = 1;
+		__sync_fetch_and_add(&pending_urgent, 1);
+	}
 
 	target_cpu = scx_bpf_task_cpu(to);
 	if (target_cpu >= 0 &&
