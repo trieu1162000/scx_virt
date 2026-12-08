@@ -130,12 +130,24 @@ fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
 `BOOST_DSQ` before `SHARED_DSQ`. `ops.init()` creates both DSQs with
 `scx_bpf_create_dsq()`.
 
-The prototype does not implement `ops.yield()`.
+### 4.5 Directed yield
+
+`--no-yield` preserves the default yield behavior: `from->scx.slice` becomes
+zero and the callback returns false. With a `to` task and both tasks marked as
+vCPUs, the callback clears the donor's slice and credit, gives the receiver
+`cmax_ns`, marks it `yield_urgent`, increments `pending_urgent`, and kicks the
+receiver's pCPU when that pCPU is not running a credited vCPU.
+
+An urgent receiver enters `SHARED_DSQ` at the head of its vtime queue. In
+`ops.dispatch()`, the policy scans at most eight head entries for an urgent
+task whose affinity includes the current CPU, moves it to the local DSQ, and
+decrements `pending_urgent`. The loader exposes `yield_calls`,
+`yield_directed`, `yield_donated`, and `yield_kicks`.
 
 ## 5. Implementation
 
 ```text
-src/bpf/scx_virt.bpf.c      policy: KVM detection, vtime credit, shared DSQ
+src/bpf/scx_virt.bpf.c      policy: KVM detection, vtime credit, yield donation
 src/loader/scx_virt.c       KVM hook attach, struct_ops attach/detach, counters
 src/bpf/vcpu_vtime.bpf.c    weighted-vtime comparison prototype
 src/loader/vcpu_vtime.c     loader for the comparison prototype
@@ -147,7 +159,7 @@ Key BPF maps:
 |---|---|---|
 | `task_storage` | task → `struct task_ctx` | vCPU flag, wakeup credit, run start |
 | `cpu_state` | pCPU → `u8` | idle, running uncredited, or running credited |
-| `stats` | index → `u64` | detector, wakeup, enqueue, and kick counters |
+| `stats` | index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
 then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
@@ -164,7 +176,10 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
    uncredited vCPU falls back to the fair-share vtime clamp.
 4. The policy does not read QMP, translate PID namespaces, or assign fixed
    vCPU-to-pCPU placement.
-5. The policy assumes a stable VM topology while attached. Changing the vCPU
+5. Directed yield only donates between vCPU tasks. The urgent scan is bounded
+   to eight queue entries and only moves a task whose affinity includes the
+   dispatching CPU.
+6. The policy assumes a stable VM topology while attached. Changing the vCPU
    count or CPU affinity requires restarting the loader.
 
 ## 7. Failure modes
@@ -179,6 +194,11 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 - **Host throughput**: the optional counter measured 8.39 M iterations for
   `scx_virt` and 5.27 M for cpuset in the two-vCPU cell, and 7.29 M versus
   5.93 M in the four-vCPU overcommit cell, over the same five-second window.
+- **Yield donation**: under a four-vCPU/two-pCPU spinlock stress, the full
+  policy produced 0.78 M directed donations and 4.17 M guest iterations in
+  10 s. `--no-yield` produced no donations and 1.86 M iterations. With
+  `paravirt_spinlocks=off`, the full policy produced 0.80 M donations and
+  4.19 M iterations.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
@@ -195,6 +215,7 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 | `HOG_CPU` | `0-3` | harness affinity mask for hogs |
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
 | `HOST_BENCH_SECS` | 0 | optional host counter duration |
+| `--no-yield` | off | disable directed-yield donation |
 
 The `VCPU_PCPUS` environment variable belongs to the harness pinning layer, not
 to the BPF policy.
