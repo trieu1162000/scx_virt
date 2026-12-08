@@ -138,11 +138,13 @@ vCPUs, the callback clears the donor's slice and credit, gives the receiver
 `cmax_ns`, marks it `yield_urgent`, increments `pending_urgent`, and kicks the
 receiver's pCPU when that pCPU is not running a credited vCPU.
 
-An urgent receiver enters `SHARED_DSQ` at the head of its vtime queue. In
-`ops.dispatch()`, the policy scans at most eight head entries for an urgent
-task whose affinity includes the current CPU, moves it to the local DSQ, and
-decrements `pending_urgent`. The loader exposes `yield_calls`,
-`yield_directed`, `yield_donated`, and `yield_kicks`.
+An urgent receiver enters `BOOST_DSQ` at its head. The policy still scans at
+most eight head entries of `SHARED_DSQ` for a task already queued there, moves
+the first urgent task whose affinity includes the current CPU to the local DSQ,
+and decrements `pending_urgent`. When an urgent receiver starts,
+`ops.running()` clears the flag and decrements the counter if it is still set.
+The loader exposes `yield_calls`, `yield_directed`, `yield_donated`, and
+`yield_kicks`.
 
 ## 5. Implementation
 
