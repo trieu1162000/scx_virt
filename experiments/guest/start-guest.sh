@@ -21,31 +21,38 @@ aarch64)
 	;;
 esac
 
-# Always start from a clean QEMU instance. A stale QMP socket can return TIDs
-# from a previous VM while the new QEMU is already running.
-pkill -TERM -f 'qemu-system-' 2>/dev/null || true
-sleep 1
-pkill -KILL -f 'qemu-system-' 2>/dev/null || true
-rm -f guest.log qemu.pid qmp.sock
+vm_suffix=${VM_IDX:+-$VM_IDX}
+guest_log=guest${vm_suffix}.log
+pid_file=qemu${vm_suffix}.pid
+qmp_sock=qmp${vm_suffix}.sock
+
+# The first VM owns cleanup of stale QEMU processes. Additional VMs only
+# replace their own files.
+if [[ -z "${VM_IDX:-}" || "${VM_IDX}" == 0 ]]; then
+	pkill -TERM -f 'qemu-system-' 2>/dev/null || true
+	sleep 1
+	pkill -KILL -f 'qemu-system-' 2>/dev/null || true
+fi
+rm -f "$guest_log" "$pid_file" "$qmp_sock"
 
 # The comma is part of QEMU's -name value, not an array separator.
 # shellcheck disable=SC2054
 qemu_args=(
-	-name scx-virt,debug-threads=on
+	-name "scx-virt${vm_suffix},debug-threads=on"
 	"${qemu_machine[@]}"
 	-smp "${SMP:-2}" -m 1024
 	-kernel vmlinuz-virt -initrd initramfs.cpio.gz
 	-append "console=$console ${GUEST_APPEND:-}"
-	-display none -serial file:guest.log
-	-qmp unix:qmp.sock,server=on,wait=off
-	-daemonize -pidfile qemu.pid -no-reboot
+	-display none -serial "file:$guest_log"
+	-qmp "unix:$qmp_sock,server=on,wait=off"
+	-daemonize -pidfile "$pid_file" -no-reboot
 )
 [[ -n "${QEMU_PAUSE:-}" ]] && qemu_args+=(-S)
 "$qemu_bin" "${qemu_args[@]}"
 sleep 2
 
-[[ -s qemu.pid ]] || { echo "QEMU did not write qemu.pid" >&2; exit 1; }
-qpid=$(cat qemu.pid)
+[[ -s "$pid_file" ]] || { echo "QEMU did not write $pid_file" >&2; exit 1; }
+qpid=$(cat "$pid_file")
 kill -0 "$qpid" 2>/dev/null || { echo "QEMU $qpid is not running" >&2; exit 1; }
-[[ -S qmp.sock ]] || { echo "QMP socket was not created" >&2; exit 1; }
+[[ -S "$qmp_sock" ]] || { echo "QMP socket $qmp_sock was not created" >&2; exit 1; }
 echo "$qpid"

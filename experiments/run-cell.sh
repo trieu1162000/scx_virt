@@ -13,6 +13,7 @@
 #   HOST_BENCH_SECS=0      optional host counter duration in seconds
 #   SCX_VIRT_ARGS=         extra arguments for the scx_virt loader
 #   GUEST_INIT=...         guest init script; defaults to init-latprobe.sh
+#   NR_VMS=1               number of guest VMs (2 for multi-VM overcommit)
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
 #   SCX_LAYERED_BIN=...    path to scx_layered
@@ -33,6 +34,7 @@ mkdir -p "$out"
 
 SMP=${SMP:-2}
 VCPU_PCPUS=${VCPU_PCPUS:-2}
+NR_VMS=${NR_VMS:-1}
 PIN_MODE=${PIN_MODE:-distinct}
 scx_virt_args=()
 if [[ -n "${SCX_VIRT_ARGS:-}" ]]; then
@@ -67,6 +69,8 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 hogs=()
+qpids=()
+guest_logs=()
 cg=/sys/fs/cgroup/scx-virt-host
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
@@ -76,6 +80,9 @@ cleanup() {
 	pkill -x scx_central 2>/dev/null || true
 	pkill -x scx_layered 2>/dev/null || true
 	pkill -x scx_lavd 2>/dev/null || true
+	if ((${#qpids[@]})); then
+		kill "${qpids[@]}" 2>/dev/null || true
+	fi
 	if [[ -n "${qpid:-}" ]]; then kill "$qpid" 2>/dev/null || true; fi
 	if ((${#hogs[@]})); then
 		kill "${hogs[@]}" 2>/dev/null || true
@@ -92,8 +99,10 @@ pkill -x scx_simple 2>/dev/null || true
 pkill -x scx_central 2>/dev/null || true
 pkill -x scx_layered 2>/dev/null || true
 pkill -x scx_lavd 2>/dev/null || true
-qpid_old=$(cat "$GUEST/qemu.pid" 2>/dev/null || true)
-if [[ -n "$qpid_old" ]]; then kill "$qpid_old" 2>/dev/null || true; fi
+for pidfile in "$GUEST"/qemu*.pid; do
+	qpid_old=$(cat "$pidfile" 2>/dev/null || true)
+	if [[ -n "$qpid_old" ]]; then kill "$qpid_old" 2>/dev/null || true; fi
+done
 for _ in $(seq 1 30); do
 	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == disabled ]] && break
 	sleep 0.1
@@ -148,32 +157,64 @@ if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
 fi
 (cd "$GUEST" && ./build-initramfs.sh "${GUEST_INIT:-init-latprobe.sh}" >/dev/null)
-(cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
-qpid=$(cat "$GUEST/qemu.pid")
-sleep 1
-python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
-cat "$out/vcpu_tids.txt"
-while read -r cpu tid _; do
-	comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
-	if [[ "$comm" != "CPU $cpu/KVM" ]]; then
-		echo "QMP TID $tid is '$comm', expected 'CPU $cpu/KVM'" >&2
-		exit 1
-	fi
-done <"$out/vcpu_tids.txt"
-
-# QEMU resets vCPU affinity when the VM starts, so continue first and pin after.
-python3 "$GUEST/qmp-cont.py" "$GUEST/qmp.sock" >/dev/null
-
-# Default: 1:1 pin each vCPU to a distinct pCPU.
-# PIN_MODE=share: put every vCPU on CPUs 0-1 (M:N, for 4-vCPU tests).
-while read -r cpu tid _; do
-	if [[ "$PIN_MODE" == "share" ]]; then
+if ((NR_VMS > 1)); then
+	: >"$out/vcpu_tids.txt"
+	for ((vm = 0; vm < NR_VMS; vm++)); do
+		(cd "$GUEST" && VM_IDX="$vm" SMP="$SMP" QEMU_PAUSE=1 \
+			./start-guest.sh >/dev/null)
+		qpid=$(cat "$GUEST/qemu-$vm.pid")
+		qpids+=("$qpid")
+		guest_logs+=("$GUEST/guest-$vm.log")
+		sleep 1
+		python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp-$vm.sock" \
+			>"$out/vcpu_tids-$vm.txt"
+		cat "$out/vcpu_tids-$vm.txt" >>"$out/vcpu_tids.txt"
+		while read -r cpu tid _; do
+			comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
+			if [[ "$comm" != "CPU $cpu/KVM" ]]; then
+				echo "VM $vm QMP TID $tid is '$comm', expected 'CPU $cpu/KVM'" >&2
+				exit 1
+			fi
+		done <"$out/vcpu_tids-$vm.txt"
+	done
+	for ((vm = 0; vm < NR_VMS; vm++)); do
+		python3 "$GUEST/qmp-cont.py" "$GUEST/qmp-$vm.sock" >/dev/null
+	done
+	cat "$out/vcpu_tids.txt"
+	while read -r _cpu tid _; do
 		taskset -pc "0-$((VCPU_PCPUS - 1))" "$tid" >>"$out/affinity.txt" 2>&1
-	else
-		taskset -pc "$cpu" "$tid" >>"$out/affinity.txt" 2>&1
-	fi
-	grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
-done <"$out/vcpu_tids.txt"
+		grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
+	done <"$out/vcpu_tids.txt"
+else
+	(cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
+	qpid=$(cat "$GUEST/qemu.pid")
+	qpids=("$qpid")
+	guest_logs=("$GUEST/guest.log")
+	sleep 1
+	python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
+	cat "$out/vcpu_tids.txt"
+	while read -r cpu tid _; do
+		comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
+		if [[ "$comm" != "CPU $cpu/KVM" ]]; then
+			echo "QMP TID $tid is '$comm', expected 'CPU $cpu/KVM'" >&2
+			exit 1
+		fi
+	done <"$out/vcpu_tids.txt"
+
+	# QEMU resets vCPU affinity when the VM starts, so continue first and pin after.
+	python3 "$GUEST/qmp-cont.py" "$GUEST/qmp.sock" >/dev/null
+
+	# Default: 1:1 pin each vCPU to a distinct pCPU.
+	# PIN_MODE=share: put every vCPU on CPUs 0-1 (M:N, for 4-vCPU tests).
+	while read -r cpu tid _; do
+		if [[ "$PIN_MODE" == "share" ]]; then
+			taskset -pc "0-$((VCPU_PCPUS - 1))" "$tid" >>"$out/affinity.txt" 2>&1
+		else
+			taskset -pc "$cpu" "$tid" >>"$out/affinity.txt" 2>&1
+		fi
+		grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
+	done <"$out/vcpu_tids.txt"
+fi
 
 # The cpuset control confines host load to the pCPUs that are not reserved for
 # vCPUs. It is the static-isolation oracle for the EEVDF comparison.
@@ -293,13 +334,23 @@ python3 "$SCRIPT_DIR/monitor-vcpu.py" "$out/vcpu_tids.txt" 20 "$out/monitor.csv"
 	>"$out/monitor.txt" 2>&1 &
 monpid=$!
 
-# Wait for the guest to finish (latprobe ~10 s + boot + 2 s).
-for _ in $(seq 1 35); do
-	kill -0 "$qpid" 2>/dev/null || break
+# Wait for all guests to finish (latprobe ~10 s + boot + 2 s).
+for _ in $(seq 1 60); do
+	all_dead=1
+	for qpid_i in "${qpids[@]}"; do
+		if kill -0 "$qpid_i" 2>/dev/null; then
+			all_dead=0
+			break
+		fi
+	done
+	((all_dead)) && break
 	sleep 1
 done
 
-cp "$GUEST/guest.log" "$out/guest.log"
+: >"$out/guest.log"
+for guest_log_i in "${guest_logs[@]}"; do
+	cat "$guest_log_i" >>"$out/guest.log" 2>/dev/null || true
+done
 kill "$monpid" 2>/dev/null || true
 if [[ -n "${spid:-}" ]]; then
 	kill "$spid" 2>/dev/null || true
