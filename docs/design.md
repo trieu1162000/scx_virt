@@ -53,15 +53,15 @@ Non-goals:
 
 ### 4.1 vCPU identification
 
-The loader attaches a kprobe to `kvm_arch_vcpu_ioctl_run` and a tracepoint to
-`kvm/kvm_vcpu_wakeup` before the guest starts. A task that enters KVM_RUN is
+The loader attaches a kprobe to `kvm_arch_vcpu_load` and a tracepoint to
+`kvm/kvm_vcpu_wakeup` before the guest starts. A task that loads a vCPU is
 marked as a vCPU in `BPF_MAP_TYPE_TASK_STORAGE`. The tracepoint runs with the
 vCPU task as `current` and marks the same task when it wakes from a KVM halt.
 The loader does not read QMP data or translate PID namespaces.
 
-The attach order matters. A vCPU already inside KVM_RUN before the hooks attach
-is invisible until it next exits and re-enters. Starting the loader before
-QEMU closes that gap for the initial vCPU threads.
+The attach order matters. A vCPU already loaded before the hooks attach is
+invisible until it next loads. Starting the loader before QEMU closes that gap
+for the initial vCPU threads.
 
 ### 4.2 Wakeup credit
 
@@ -83,24 +83,27 @@ if (!no_wakeup && valid && !waited)
 The tracepoint overwrites the credit rather than adding to it, so a wakeup
 does not create an unbounded boost.
 
-`ops.enqueue()` handles a credited vCPU ahead of the fair-share queue:
+`ops.enqueue()` handles a credited vCPU outside the fair-share queue:
 
 ```text
 vtime = max(vtime_now - credit, 0)
 slice = min(credit, slice_ns)
 p->scx.dsq_vtime = vtime
-insert into the shared DSQ with vtime
 ```
 
-`ops.enable()` initializes each task at `vtime_now`. Host tasks and uncredited
-vCPUs enter the shared DSQ at `p->scx.dsq_vtime`, clamped to at least
-`vtime_now`. A credited vCPU therefore sorts ahead of ordinary tasks.
+On a wakeup whose target pCPU is running an uncredited task and whose CPU is
+in the task affinity mask, the vCPU is inserted at the head of
+`SCX_DSQ_LOCAL_ON_CPU(cpu)` and the target receives a preempt kick. Every other
+credited vCPU is inserted into `BOOST_DSQ`, a FIFO DSQ. Host tasks and
+uncredited vCPUs enter `SHARED_DSQ` at `p->scx.dsq_vtime`, clamped to at least
+`vtime_now`.
 
-The policy keeps a per-pCPU state: idle, running uncredited, or running
-credited. A wakeup enqueue sends a preempt kick only when the target pCPU is
-running an uncredited task. An idle target or a target already running a
-credited vCPU does not receive a preempt kick. The host fallback also looks for
-an idle CPU in the task affinity mask and sends an idle kick when one exists.
+`ops.enable()` initializes each task at `vtime_now`. The policy keeps a per-pCPU
+state: idle, running uncredited, or running credited. The direct preempt path
+requires `SCX_ENQ_WAKEUP`, an uncredited target, and affinity for the target.
+An idle target or a target already running a credited vCPU does not receive a
+preempt kick. The host fallback also looks for an idle CPU in the task affinity
+mask and sends an idle kick when one exists.
 
 ### 4.3 Runtime accounting
 
@@ -123,8 +126,9 @@ vCPU that runs longer than its credit returns to fair sharing.
 `ops.select_cpu()` calls `scx_bpf_select_cpu_dfl()` with
 `SCX_OPS_KEEP_BUILTIN_IDLE`. When the default path reports an idle CPU, a vCPU
 receives full wakeup credit and the task is inserted into the local DSQ for the
-fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes the
-shared DSQ. `ops.init()` creates DSQ 0 with `scx_bpf_create_dsq()`.
+fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
+`BOOST_DSQ` before `SHARED_DSQ`. `ops.init()` creates both DSQs with
+`scx_bpf_create_dsq()`.
 
 The prototype does not implement `ops.yield()`.
 
@@ -154,8 +158,8 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 
 1. vCPU identity comes only from KVM hooks. The loader must start them before
    the guest starts so every vCPU enters KVM_RUN while they are attached.
-2. Every task enters the shared vtime DSQ. The idle fast path is the only local
-   DSQ insertion, after `scx_bpf_select_cpu_dfl()` reports an idle CPU.
+2. Credited vCPUs use `BOOST_DSQ` unless a wakeup admits them directly to the
+   target local DSQ. Host tasks and uncredited vCPUs use `SHARED_DSQ`.
 3. Wakeup credit is bounded by `cmax_ns` and consumed by measured run time; an
    uncredited vCPU falls back to the fair-share vtime clamp.
 4. The policy does not read QMP, translate PID namespaces, or assign fixed
@@ -165,14 +169,16 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 
 ## 7. Failure modes
 
-- **Late attach**: a vCPU already inside KVM_RUN when the hooks attach is not
-  observed until it next exits and re-enters KVM_RUN. Loading the policy before
-  the guest avoids this gap.
+- **Late attach**: a vCPU already loaded when the hooks attach is not observed
+  until it next loads. Loading the policy before the guest avoids this gap.
 - **Preempt-heavy wakeups**: a wakeup enqueue still sends a preempt kick when
   the target pCPU runs an uncredited task. With host hogs on the vCPU pCPUs,
-  the kick count stays close to the wakeup count. In single runs, latprobe p99
-  was 3.68 ms for two vCPUs (EEVDF 4.23 ms, cpuset 0.33 ms) and 4.66 ms for
-  four vCPUs on two pCPUs (EEVDF 5.27 ms, cpuset 5.12 ms).
+  the kick count stays close to the wakeup count. The direct local insertion
+  keeps latprobe p99 at 96 µs for two vCPUs and 102 µs for four vCPUs on two
+  pCPUs in the clean runs, compared with 4.23/5.27 ms for EEVDF.
+- **Host throughput**: the optional counter measured 8.39 M iterations for
+  `scx_virt` and 5.27 M for cpuset in the two-vCPU cell, and 7.29 M versus
+  5.93 M in the four-vCPU overcommit cell, over the same five-second window.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
@@ -184,10 +190,11 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 | Parameter | Default | Meaning |
 |---|---:|---|
 | `cmax_ns` | 500 µs | maximum wakeup credit |
-| `slice_ns` | 2 ms | shared-DSQ slice |
+| `slice_ns` | 2 ms | boost and shared queue slice |
 | `HOGS` | `2 × load` | number of host `yes` hogs |
-| `HOG_CPU` | `0-1` | harness affinity mask for hogs |
+| `HOG_CPU` | `0-3` | harness affinity mask for hogs |
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
+| `HOST_BENCH_SECS` | 0 | optional host counter duration |
 
 The `VCPU_PCPUS` environment variable belongs to the harness pinning layer, not
 to the BPF policy.
@@ -197,7 +204,8 @@ to the BPF policy.
 `scx_simple` uses one shared vtime DSQ and has no vCPU class. `scx_layered` can
 match `CPU` threads and reserve a grouped CPU set, but its vCPU layer is
 dynamically sized and its open host layer may still use reserved CPUs when they
-look idle. `scx_virt` adds KVM-detected wakeup credit to a shared vtime DSQ. It
+look idle. `scx_virt` adds KVM-detected wakeup credit and a boost queue to a
+shared vtime DSQ. It
 is not the first host-side sched_ext vCPU scheduler; ByteDance's `vcpu_sched`
 and the `pvsched` line of work target related problems. See
 [`related-work.md`](related-work.md) for the positioning and its limits.
