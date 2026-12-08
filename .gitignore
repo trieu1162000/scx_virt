@@ -11,6 +11,7 @@ experiments/guest/vmlinuz-virt
 experiments/guest/rootfs/
 experiments/guest/rootfs.ext4
 experiments/guest/minirootfs.tar.gz
+experiments/guest/alpine-minirootfs-*.tar.gz
 experiments/guest/qmp.sock
 experiments/guest/qemu.pid
 experiments/guest/guest.log

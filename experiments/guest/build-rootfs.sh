@@ -3,39 +3,61 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [[ ! -f minirootfs.tar.gz ]]; then
-	curl -fsSL --max-time 120 \
-		https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86_64/alpine-minirootfs-3.22.0-x86_64.tar.gz \
-		-o minirootfs.tar.gz
+arch=$(uname -m)
+case "$arch" in
+x86_64)
+	alpine_arch=x86_64
+	kernel_sha=8ce908a8cb28d55adcacacf8a16609fa400e07a8826f0084ae5b13b8cb91b9ab
+	console_dev=ttyS0
+	;;
+aarch64)
+	alpine_arch=aarch64
+	kernel_sha=
+	console_dev=ttyAMA0
+	;;
+*)
+	echo "unsupported host architecture: $arch" >&2
+	exit 1
+	;;
+esac
+
+alpine_release=v3.22
+alpine_root=alpine-minirootfs-3.22.0-${alpine_arch}.tar.gz
+alpine_url="https://dl-cdn.alpinelinux.org/alpine/${alpine_release}/releases/${alpine_arch}/${alpine_root}"
+kernel_url="https://dl-cdn.alpinelinux.org/alpine/${alpine_release}/releases/${alpine_arch}/netboot/vmlinuz-virt"
+
+if [[ ! -f "$alpine_root" ]]; then
+	curl -fsSL --max-time 300 "$alpine_url" -o "$alpine_root"
 fi
 
-# The measured runs used this exact netboot kernel. Keep the hash check so a
-# later Alpine point release cannot silently change the guest kernel.
-KERNEL_SHA256=8ce908a8cb28d55adcacacf8a16609fa400e07a8826f0084ae5b13b8cb91b9ab
 if [[ ! -f vmlinuz-virt ]]; then
-	curl -fsSL --max-time 120 \
-		https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86_64/netboot/vmlinuz-virt \
-		-o vmlinuz-virt
+	curl -fsSL --max-time 300 "$kernel_url" -o vmlinuz-virt
 fi
-echo "$KERNEL_SHA256  vmlinuz-virt" | sha256sum -c -
+if [[ -n "$kernel_sha" ]]; then
+	echo "$kernel_sha  vmlinuz-virt" | sha256sum -c -
+else
+	echo "guest kernel sha256: $(sha256sum vmlinuz-virt | cut -d' ' -f1)"
+fi
 
 rm -rf rootfs
 mkdir rootfs
-tar -xzf minirootfs.tar.gz -C rootfs
+tar -xzf "$alpine_root" -C rootfs
 
-# Serial console for -nographic. Keep the default getty on tty1 too.
-if ! grep -q '^ttyS0:' rootfs/etc/inittab; then
-	echo 'ttyS0::respawn:/sbin/getty -L ttyS0 115200 vt100' >>rootfs/etc/inittab
+# Serial console for the QEMU console. Keep the default getty on tty1 too.
+if ! grep -q "^${console_dev}:" rootfs/etc/inittab; then
+	echo "${console_dev}::respawn:/sbin/getty -L ${console_dev} 115200 vt100" >>rootfs/etc/inittab
 fi
 
-# A few tools useful for scheduling experiments. If the image is rebuilt
-# without network, these may be absent; the shell and busybox still work.
 cat >rootfs/etc/motd <<'EOF'
 scx_virt guest
 - use `yes`/`sh` loops for CPU load
 - `ip addr` for network
 EOF
 
-truncate -s 512M rootfs.ext4
-mke2fs -q -t ext4 -d rootfs -F rootfs.ext4
-ls -lh rootfs.ext4
+if command -v mke2fs >/dev/null 2>&1; then
+	truncate -s 512M rootfs.ext4
+	mke2fs -q -t ext4 -d rootfs -F rootfs.ext4
+	ls -lh rootfs.ext4
+else
+	echo "mke2fs not found; skipping rootfs.ext4 (initramfs is sufficient)"
+fi

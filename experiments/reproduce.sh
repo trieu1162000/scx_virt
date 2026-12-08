@@ -13,6 +13,8 @@
 #   OUT=...        output root (default: results/measured/<date>-local)
 #   REPS=3         repetitions for the main cells
 #   BUILD=1        build the scheduler before running (default: 1)
+#   PROFILE=...    config under experiments/configs (default: main-cell;
+#                  use rpi4-4c on Raspberry Pi 4)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,9 +22,10 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT=${OUT:-$ROOT/results/measured/$(date +%F)-local}
 REPS=${REPS:-3}
 BUILD=${BUILD:-1}
+PROFILE=${PROFILE:-main-cell}
 
-# shellcheck disable=SC1091
-source "$SCRIPT_DIR/configs/main-cell.env"
+# shellcheck disable=SC1090,SC1091
+source "$SCRIPT_DIR/configs/${PROFILE}.env"
 
 usage() {
 	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
@@ -34,6 +37,11 @@ need_root() {
 		echo "run as root (sched_ext, QEMU, ftrace)" >&2
 		exit 1
 	fi
+}
+
+guard_env() {
+	mkdir -p "$OUT"
+	"$SCRIPT_DIR/env-guard.sh" "$OUT/env.txt"
 }
 
 build_all() {
@@ -100,6 +108,7 @@ check)
 smoke)
 	need_root
 	build_all
+	guard_env
 	mkdir -p "$OUT/smoke"
 	run_cell eevdf 4x "$OUT/smoke/eevdf-4x-r1"
 	run_cell scx 4x "$OUT/smoke/scx-4x-r1"
@@ -108,6 +117,7 @@ smoke)
 main)
 	need_root
 	build_all
+	guard_env
 	check_baselines
 	mkdir -p "$OUT/main"
 	for policy in eevdf scx simple layered; do
@@ -120,6 +130,7 @@ main)
 trace)
 	need_root
 	build_all
+	guard_env
 	check_baselines
 	mkdir -p "$OUT/trace"
 	for policy in eevdf scx layered; do
@@ -135,6 +146,7 @@ trace)
 overcommit)
 	need_root
 	build_all
+	guard_env
 	check_baselines
 	mkdir -p "$OUT/overcommit"
 	for policy in eevdf scx layered; do

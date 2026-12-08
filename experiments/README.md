@@ -35,6 +35,19 @@ guest/               Alpine initramfs, latprobe, QEMU/QMP helpers
 tools/               manual host-load and classifier debugging helpers
 ```
 
+## Profiles
+
+The driver sources one environment file from `configs/`. The default is
+`main-cell`; on a Raspberry Pi 4 use `rpi4-4c`:
+
+```bash
+PROFILE=rpi4-4c sudo -E ./experiments/reproduce.sh smoke
+```
+
+The RPi 4 profile places a 2-vCPU guest on CPUs 0-1 and host load on CPUs
+2-3. `experiments/env-guard.sh` checks sched_ext, BTF, the KVM wakeup
+tracepoint, the CPU governor, temperature, and throttling before a run.
+
 ## Environment
 
 | Variable | Default | Meaning |
