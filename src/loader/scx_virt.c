@@ -98,10 +98,10 @@ int main(int argc, char **argv)
 		goto out;
 	}
 
-	kprobe_link = bpf_program__attach_kprobe(skel->progs.kvm_run, false,
-						 "kvm_arch_vcpu_ioctl_run");
+	kprobe_link = bpf_program__attach_kprobe(skel->progs.kvm_load, false,
+						 "kvm_arch_vcpu_load");
 	if (!kprobe_link) {
-		fprintf(stderr, "attach kvm_arch_vcpu_ioctl_run failed: %s\n",
+		fprintf(stderr, "attach kvm_arch_vcpu_load failed: %s\n",
 			strerror(errno));
 		goto out;
 	}

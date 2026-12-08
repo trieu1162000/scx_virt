@@ -3,12 +3,12 @@
  * scx_virt: host-side vCPU-aware sched_ext policy.
  *
  * vCPUs are discovered from KVM, not from a QMP file or a thread-name
- * convention. A kprobe marks the task that enters kvm_arch_vcpu_ioctl_run();
- * the kvm_vcpu_wakeup tracepoint identifies the halted vCPU task and grants a
- * bounded vtime credit. One shared vtime DSQ orders all tasks; a vCPU with
- * credit is placed ahead of the fair-share queue and a CPU-local fast path
- * handles the idle case. Credit is consumed by actual run time, so a saturated
- * vCPU falls back to ordinary fair sharing without a synthetic refill.
+ * convention. A kprobe marks the task that enters kvm_arch_vcpu_load(); the
+ * kvm_vcpu_wakeup tracepoint identifies the halted vCPU task and grants a
+ * bounded vtime credit. A credited vCPU uses a boost DSQ, with a direct local
+ * insertion when a wakeup finds an uncredited target CPU. Credit is consumed
+ * by actual run time, so a saturated vCPU falls back to ordinary fair sharing
+ * without a synthetic refill.
  *
  * This is a research prototype, not production code. The kprobe and tracepoint
  * are the only vCPU classification inputs; there is no guest or VMM change.
@@ -18,6 +18,7 @@
 char _license[] SEC("license") = "GPL";
 
 #define SHARED_DSQ 0
+#define BOOST_DSQ 1
 #define MAX_CPUS 64
 
 const volatile u64 cmax_ns = 500000;
@@ -69,7 +70,7 @@ static void stat_inc(u32 idx)
 	u64 *v = bpf_map_lookup_elem(&stats, &idx);
 
 	if (v)
-		(*v)++;
+		__sync_fetch_and_add(v, 1);
 }
 
 static __always_inline u64 min_u64(u64 a, u64 b)
@@ -132,8 +133,8 @@ void BPF_STRUCT_OPS(scx_virt_enable, struct task_struct *p)
 	p->scx.dsq_vtime = vtime_now;
 }
 
-SEC("kprobe/kvm_arch_vcpu_ioctl_run")
-int kvm_run(struct pt_regs *regs)
+SEC("kprobe/kvm_arch_vcpu_load")
+int kvm_load(struct pt_regs *regs)
 {
 	struct task_struct *p = (struct task_struct *)bpf_get_current_task_btf();
 	struct task_ctx *tctx;
@@ -227,12 +228,16 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 
 		vtime = vtime_now > tctx->credit_ns ? vtime_now - tctx->credit_ns : 0;
 		p->scx.dsq_vtime = vtime;
-		scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, slice, vtime, enq_flags);
-		if (cpu >= 0 && (enq_flags & SCX_ENQ_WAKEUP) &&
-		    cpu_state_get(cpu) == CPU_STATE_UNCREDITED) {
+		if ((enq_flags & SCX_ENQ_WAKEUP) && cpu >= 0 &&
+		    cpu_state_get(cpu) == CPU_STATE_UNCREDITED &&
+		    bpf_cpumask_test_cpu(cpu, p->cpus_ptr)) {
+			scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON_CPU(cpu), slice,
+					   SCX_ENQ_HEAD);
 			scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 			stat_inc(2);
+			return;
 		}
+		scx_bpf_dsq_insert(p, BOOST_DSQ, slice, enq_flags);
 		return;
 	}
 
@@ -287,13 +292,20 @@ void BPF_STRUCT_OPS(scx_virt_dispatch, s32 cpu, struct task_struct *prev)
 {
 	(void)cpu;
 	(void)prev;
+	if (scx_bpf_dsq_move_to_local(BOOST_DSQ))
+		return;
 	if (scx_bpf_dsq_move_to_local(SHARED_DSQ))
 		return;
 }
 
 s32 BPF_STRUCT_OPS_SLEEPABLE(scx_virt_init)
 {
-	return scx_bpf_create_dsq(SHARED_DSQ, -1);
+	s32 ret;
+
+	ret = scx_bpf_create_dsq(SHARED_DSQ, -1);
+	if (ret)
+		return ret;
+	return scx_bpf_create_dsq(BOOST_DSQ, -1);
 }
 
 SCX_OPS_DEFINE(scx_virt_ops,
