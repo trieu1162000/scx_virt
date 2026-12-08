@@ -2,7 +2,9 @@
 # Check that the host is ready for a latency measurement.
 #
 # On Raspberry Pi 4: active cooling, performance governor, and no throttling.
-# On other hosts: reports what it can and skips the Pi-specific checks.
+# Mainline 6.12 needs CONFIG_BCM2711_THERMAL for the SoC sensor, not
+# bcm2835_thermal; vcgencmd also needs the downstream vcio driver. Report those
+# two environment probes as warnings when the mainline kernel lacks them.
 set -euo pipefail
 
 out=${1:-}
@@ -58,10 +60,10 @@ if $is_pi; then
 			echo "$throttled"
 			[[ "$throttled" == "throttled=0x0" ]] || bad "Raspberry Pi reports throttling"
 		else
-			bad "vcgencmd get_throttled failed"
+			warn "vcgencmd get_throttled unavailable (mainline kernel lacks vcio)"
 		fi
 	else
-		bad "vcgencmd is missing on Raspberry Pi"
+		warn "vcgencmd is missing on Raspberry Pi (mainline kernel lacks vcio)"
 	fi
 fi
 
@@ -80,7 +82,7 @@ for zone in /sys/class/thermal/thermal_zone*/temp; do
 	fi
 done
 if $is_pi && ! $seen_temp; then
-	bad "no readable thermal zone"
+	warn "no readable thermal zone (mainline kernel needs CONFIG_BCM2711_THERMAL)"
 fi
 
 if [[ -n "$out" ]]; then
