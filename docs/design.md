@@ -65,37 +65,50 @@ QEMU closes that gap for the initial vCPU threads.
 
 ### 4.2 Wakeup credit
 
-The tracepoint stores a bounded credit in the task storage:
+A sleep wakeup grants full credit on the scheduling path:
 
 ```text
-credit = cmax_ns          if waited
-credit = cmax_ns / 2      otherwise
+if (is_vcpu && (enq_flags & SCX_ENQ_WAKEUP))
+    credit = cmax_ns
 ```
 
-The `valid` field gates the update. A wakeup does not create an unbounded
-boost; the tracepoint overwrites the credit rather than adding to it.
+The `kvm_vcpu_wakeup` tracepoint handles halt-poll wakeups and grants half
+credit only when `valid && !waited`:
+
+```text
+if (!no_wakeup && valid && !waited)
+    credit = cmax_ns / 2
+```
+
+The tracepoint overwrites the credit rather than adding to it, so a wakeup
+does not create an unbounded boost.
 
 `ops.enqueue()` handles a credited vCPU ahead of the fair-share queue:
 
 ```text
 vtime = max(vtime_now - credit, 0)
 slice = min(credit, slice_ns)
+p->scx.dsq_vtime = vtime
 insert into the shared DSQ with vtime
 ```
 
-If the target pCPU is not already running a credited vCPU, the policy sends a
-preempt kick. Host tasks and uncredited vCPUs enter the same shared DSQ at
-their `p->scx.dsq_vtime`, clamped to at least `vtime_now - slice_ns`. The host
-fallback also looks for an idle CPU in the task affinity mask and sends an idle
-kick when one exists.
+`ops.enable()` initializes each task at `vtime_now`. Host tasks and uncredited
+vCPUs enter the shared DSQ at `p->scx.dsq_vtime`, clamped to at least
+`vtime_now`. A credited vCPU therefore sorts ahead of ordinary tasks.
+
+The policy keeps a per-pCPU state: idle, running uncredited, or running
+credited. A wakeup enqueue sends a preempt kick only when the target pCPU is
+running an uncredited task. An idle target or a target already running a
+credited vCPU does not receive a preempt kick. The host fallback also looks for
+an idle CPU in the task affinity mask and sends an idle kick when one exists.
 
 ### 4.3 Runtime accounting
 
 `ops.running()` records the start timestamp and advances `vtime_now` when the
-task's vtime is newer. It marks the pCPU as credited when the running task is a
-vCPU with remaining credit.
+task's vtime is newer. It marks the pCPU as running credited when the running
+task is a vCPU with remaining credit, and running uncredited otherwise.
 
-`ops.stopping()` charges the elapsed run time:
+`ops.stopping()` clears the pCPU state and charges the elapsed run time:
 
 ```text
 p->scx.dsq_vtime += delta_ns * 100 / weight
@@ -108,10 +121,10 @@ vCPU that runs longer than its credit returns to fair sharing.
 ### 4.4 Dispatch and idle path
 
 `ops.select_cpu()` calls `scx_bpf_select_cpu_dfl()` with
-`SCX_OPS_KEEP_BUILTIN_IDLE`. When the default path reports an idle CPU, the task
-is inserted into the local DSQ for the fast path; otherwise it reaches
-`enqueue()`. `ops.dispatch()` consumes the shared DSQ. `ops.init()` creates DSQ
-0 with `scx_bpf_create_dsq()`.
+`SCX_OPS_KEEP_BUILTIN_IDLE`. When the default path reports an idle CPU, a vCPU
+receives full wakeup credit and the task is inserted into the local DSQ for the
+fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes the
+shared DSQ. `ops.init()` creates DSQ 0 with `scx_bpf_create_dsq()`.
 
 The prototype does not implement `ops.yield()`.
 
@@ -129,8 +142,8 @@ Key BPF maps:
 | Map | Key → value | Purpose |
 |---|---|---|
 | `task_storage` | task → `struct task_ctx` | vCPU flag, wakeup credit, run start |
-| `cpu_credited` | pCPU → `u8` | whether the current pCPU runs a credited vCPU |
-| `stats` | index → `u64` | detection, credit, and kick counters |
+| `cpu_state` | pCPU → `u8` | idle, running uncredited, or running credited |
+| `stats` | index → `u64` | detector, wakeup, enqueue, and kick counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
 then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
@@ -155,10 +168,11 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 - **Late attach**: a vCPU already inside KVM_RUN when the hooks attach is not
   observed until it next exits and re-enters KVM_RUN. Loading the policy before
   the guest avoids this gap.
-- **Preempt storms**: a kick on every credited wake can raise latency. In the
-  four-vCPU/two-pCPU overcommit runs, latprobe p99 was 11.3–12.0 ms over ten
-  boots, compared with 5.29 ms for EEVDF and 5.11 ms for cpuset in single
-  control runs.
+- **Preempt-heavy wakeups**: a wakeup enqueue still sends a preempt kick when
+  the target pCPU runs an uncredited task. With host hogs on the vCPU pCPUs,
+  the kick count stays close to the wakeup count. In single runs, latprobe p99
+  was 3.68 ms for two vCPUs (EEVDF 4.23 ms, cpuset 0.33 ms) and 4.66 ms for
+  four vCPUs on two pCPUs (EEVDF 5.27 ms, cpuset 5.12 ms).
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
