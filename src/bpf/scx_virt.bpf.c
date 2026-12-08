@@ -154,7 +154,10 @@ int kvm_wakeup(struct kvm_wakeup_args *args)
 	tctx = task_ctx_get(p);
 	if (!tctx)
 		return 0;
-	tctx->is_vcpu = 1;
+	if (!tctx->is_vcpu) {
+		tctx->is_vcpu = 1;
+		stat_inc(0);
+	}
 	if (!no_wakeup && args->valid) {
 		tctx->credit_ns = args->waited ? cmax_ns : cmax_ns / 2;
 		stat_inc(1);
