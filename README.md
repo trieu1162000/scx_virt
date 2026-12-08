@@ -25,7 +25,22 @@ median guest p99 from **1821.88 µs** (EEVDF) to **172.43 µs** and p999 from
 
 ## Summary of results
 
-2-vCPU guest, 16-pCPU WSL2 host, 8 unpinned host `yes` hogs (4×), 10 s
+The current bare-metal Raspberry Pi 4 matrix is in
+[`results/measured/2026-12-09-rpi4/`](results/measured/2026-12-09-rpi4/).
+Five ABBA-interleaved runs cover the two-vCPU shared, light latency-only, Redis,
+and one-/two-VM spinlock cells. The C1 medians are:
+
+| Policy | p99 (µs) | Host counter |
+|---|---:|---:|
+| EEVDF | 3650.70 | 8,434,995 |
+| cpuset | 352.11 | 4,430,568 |
+| FIFO | 91.43 | 7,475,084 |
+| `scx_layered` | 29823.20 | 6,408,074 |
+| `scx_lavd` | 8901.94 | 6,712,255 |
+| **`scx_virt`** | **101.78** | **8,249,382** |
+
+The older WSL2 matrix remains below for historical comparison. It used a
+2-vCPU guest, 16-pCPU host, 8 unpinned host `yes` hogs (4×), and a 10 s
 measurement window. Values are medians over `n = 3` repetitions; per-run data
 and min–max ranges are in
 [`results/measured/2026-12-06-final/`](results/measured/2026-12-06-final/).

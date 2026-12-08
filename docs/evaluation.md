@@ -178,3 +178,70 @@ An ablation is future work.
 
 These measurements establish a local, trace-driven feasibility study with a
 documented overcommit failure.
+
+## 10. Raspberry Pi 4 five-run matrix
+
+The 2026-12-09 matrix on the four-core Raspberry Pi 4 used ABBA-interleaved
+five-run groups. Raw logs, host counters, and per-cell summaries are in
+[`results/measured/2026-12-09-rpi4/`](../results/measured/2026-12-09-rpi4/).
+
+### C1: two-vCPU shared
+
+| Policy | p99 median (µs) | p99 IQR (µs) | Host counter | Guest iterations |
+|---|---:|---:|---:|---:|
+| EEVDF | 3650.70 | 3617.72–3764.42 | 8,434,995 | 9.78e8 |
+| cpuset | 352.11 | 343.90–369.04 | 4,430,568 | 1.29e9 |
+| FIFO | 91.43 | 87.46–101.09 | 7,475,084 | 1.29e9 |
+| scx_layered | 29823.20 | 27033.91–31964.52 | 6,408,074 | 9.80e8 |
+| scx_lavd | 8901.94 | 8407.56–9131.42 | 6,712,255 | 7.05e8 |
+| scx_virt | 101.78 | 97.24–104.24 | 8,249,382 | 9.29e8 |
+| scx_virt --no-wakeup | 98.09 | 97.94–98.26 | 8,128,304 | 9.60e8 |
+| scx_virt cmax250 | 98.07 | 96.39–99.72 | 7,907,578 | 9.25e8 |
+| scx_virt cmax1000 | 100.64 | 100.44–102.98 | 8,370,979 | 9.26e8 |
+
+### C2: light latency-only guest
+
+The guest probe runs without the CPU1 throughput thread.
+
+| Policy | p99 median (µs) | p99 IQR (µs) | Host counter |
+|---|---:|---:|---:|
+| EEVDF | 1773.35 | 1039.07–1993.17 | 8,716,482 |
+| cpuset | 83.76 | 80.70–89.83 | 5,458,177 |
+| FIFO | 87.80 | 87.44–88.81 | 8,721,489 |
+| scx_layered | 13591.96 | 11900.79–18111.79 | 7,216,365 |
+| scx_lavd | 8076.83 | 8070.87–8141.37 | 7,206,903 |
+| scx_virt | 100.81 | 100.27–105.83 | 8,666,609 |
+
+### C2 Redis
+
+The Redis cell runs `redis-server` on guest vCPU0 and `redis-benchmark` on
+guest vCPU1 over loopback.
+
+| Policy | p99 median (ms) | Redis requests/s | Host counter |
+|---|---:|---:|---:|
+| EEVDF | 15.34 | 103,600 | 7,589,077 |
+| cpuset | 5.62 | 205,400 | 4,590,969 |
+| FIFO | 5.55 | 205,400 | 7,063,385 |
+| scx_layered | 37.50 | 155,700 | 6,479,185 |
+| scx_lavd | 19.98 | 64,370 | 6,443,949 |
+| scx_virt | 14.51 | 107,600 | 7,705,517 |
+
+### C3: spinlock overcommit
+
+C3a is one four-vCPU guest on two pCPUs. C3b is two three-vCPU guests on two
+pCPUs. Values are guest spin iterations per ten seconds.
+
+| Policy | C3a iterations | C3a host counter | C3b iterations | C3b host counter |
+|---|---:|---:|---:|---:|
+| EEVDF | 3.17e6 | 7,577,653 | 3.61e6 | 7,001,221 |
+| cpuset | 3.02e6 | 4,431,555 | 3.50e6 | 4,171,713 |
+| FIFO | timeout | 4,653,338 | timeout | 4,386,052 |
+| scx_layered | 1.46e6 | 6,498,051 | 1.14e6 | 3,027,379 |
+| scx_lavd | 2.01e6 | 5,588,265 | 1.34e6 | 3,135,648 |
+| scx_virt | 4.19e6 | 6,920,853 | 2.06e6 | 3,439,391 |
+| scx_virt --no-yield | 1.90e6 | 7,248,640 | 1.16e6 | 2,383,577 |
+
+`scx_virt` beats the upstream sched_ext baselines and the no-yield ablation in
+both overcommit cells. In C3b it remains below EEVDF and cpuset, so the
+directed-yield path does not close the two-VM gap on this four-core host. A
+three-second ftrace and rendered figure update were not completed.
