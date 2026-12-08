@@ -1,0 +1,47 @@
+scx_virt running: cmax=500000 ns slice=2000000 ns no_wakeup=0 no_yield=1
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=225 enq=52 credit_enq=0 idle_sel=225 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=318 enq=106 credit_enq=0 idle_sel=318 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=449 enq=170 credit_enq=0 idle_sel=449 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=603 enq=274 credit_enq=0 idle_sel=603 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=705 enq=343 credit_enq=0 idle_sel=705 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=853 enq=415 credit_enq=0 idle_sel=853 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=959 enq=478 credit_enq=0 idle_sel=959 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1072 enq=537 credit_enq=0 idle_sel=1072 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1191 enq=602 credit_enq=0 idle_sel=1191 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1312 enq=633 credit_enq=0 idle_sel=1312 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1406 enq=673 credit_enq=0 idle_sel=1406 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1459 enq=679 credit_enq=0 idle_sel=1459 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1482 enq=686 credit_enq=0 idle_sel=1482 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1528 enq=703 credit_enq=0 idle_sel=1528 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1661 enq=731 credit_enq=0 idle_sel=1661 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1768 enq=761 credit_enq=0 idle_sel=1768 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1785 enq=766 credit_enq=0 idle_sel=1785 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=0 wakeups=0 kicks=0 probe=0 trace=0 sel=1825 enq=776 credit_enq=0 idle_sel=1825 yield_calls=0 yield_directed=0 yield_donated=0 yield_kicks=0
+detected=6 wakeups=450 kicks=215 probe=12599 trace=450 sel=2509 enq=1629 credit_enq=302 idle_sel=2140 yield_calls=1451 yield_directed=1451 yield_donated=0 yield_kicks=0
+detected=6 wakeups=1563 kicks=999 probe=42692 trace=1563 sel=3695 enq=4310 credit_enq=1392 idle_sel=2140 yield_calls=15783 yield_directed=15783 yield_donated=0 yield_kicks=0
+detected=6 wakeups=2663 kicks=2027 probe=54930 trace=2663 sel=4927 enq=7370 credit_enq=2495 idle_sel=2140 yield_calls=68963 yield_directed=68963 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3280 kicks=2569 probe=57374 trace=3280 sel=5722 enq=9513 credit_enq=3103 idle_sel=2140 yield_calls=186073 yield_directed=186073 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3602 kicks=2842 probe=58914 trace=3602 sel=6176 enq=10790 credit_enq=3419 idle_sel=2140 yield_calls=282918 yield_directed=282918 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3699 kicks=2926 probe=59216 trace=3699 sel=6387 enq=11721 credit_enq=3516 idle_sel=2140 yield_calls=408932 yield_directed=408934 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=59722 trace=3751 sel=6557 enq=12811 credit_enq=3569 idle_sel=2140 yield_calls=681747 yield_directed=681747 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=60222 trace=3751 sel=6683 enq=13944 credit_enq=3569 idle_sel=2140 yield_calls=1019971 yield_directed=1019973 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=60724 trace=3751 sel=6801 enq=15075 credit_enq=3569 idle_sel=2140 yield_calls=1325448 yield_directed=1325448 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=61224 trace=3751 sel=6931 enq=16222 credit_enq=3569 idle_sel=2140 yield_calls=1903467 yield_directed=1903467 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=61725 trace=3751 sel=7143 enq=17475 credit_enq=3569 idle_sel=2140 yield_calls=2519717 yield_directed=2519717 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=62228 trace=3751 sel=7332 enq=18697 credit_enq=3569 idle_sel=2140 yield_calls=3153920 yield_directed=3153920 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=62730 trace=3751 sel=7578 enq=19985 credit_enq=3569 idle_sel=2140 yield_calls=3879804 yield_directed=3879804 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=63232 trace=3751 sel=8074 enq=21543 credit_enq=3569 idle_sel=2140 yield_calls=4799635 yield_directed=4799635 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3751 kicks=2969 probe=63732 trace=3751 sel=8221 enq=22704 credit_enq=3569 idle_sel=2140 yield_calls=5737099 yield_directed=5737101 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3797 kicks=3022 probe=64466 trace=3797 sel=8529 enq=24013 credit_enq=3647 idle_sel=2140 yield_calls=6414039 yield_directed=6414039 yield_donated=0 yield_kicks=0
+detected=6 wakeups=3820 kicks=3057 probe=64858 trace=3820 sel=8809 enq=24831 credit_enq=3688 idle_sel=2140 yield_calls=6682260 yield_directed=6682260 yield_donated=0 yield_kicks=0
+bpf_prog=kvm_load run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=kvm_wakeup run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=select_cpu run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=enqueue run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=running run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=stopping run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=enable run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=yield run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=dispatch run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=init_task run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=init run_cnt=0 run_time_ns=0 avg_ns=0

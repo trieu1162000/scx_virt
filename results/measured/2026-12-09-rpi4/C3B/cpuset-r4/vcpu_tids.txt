@@ -1,0 +1,6 @@
+0 8671 aarch64
+1 8672 aarch64
+2 8673 aarch64
+0 8700 aarch64
+1 8701 aarch64
+2 8702 aarch64

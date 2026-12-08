@@ -1,0 +1,12 @@
+pid 48431's current affinity list: 0-3
+pid 48431's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 48432's current affinity list: 0-3
+pid 48432's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 48433's current affinity list: 0-3
+pid 48433's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 48434's current affinity list: 0-3
+pid 48434's new affinity list: 0,1
+Cpus_allowed_list:	0-1

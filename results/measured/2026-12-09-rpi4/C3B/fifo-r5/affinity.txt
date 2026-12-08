@@ -1,0 +1,18 @@
+pid 9310's current affinity list: 0-3
+pid 9310's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 9311's current affinity list: 0-3
+pid 9311's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 9312's current affinity list: 0-3
+pid 9312's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 9338's current affinity list: 0-3
+pid 9338's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 9339's current affinity list: 0-3
+pid 9339's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 9340's current affinity list: 0-3
+pid 9340's new affinity list: 0,1
+Cpus_allowed_list:	0-1

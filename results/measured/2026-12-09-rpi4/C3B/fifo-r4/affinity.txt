@@ -1,0 +1,18 @@
+pid 8449's current affinity list: 0-3
+pid 8449's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 8450's current affinity list: 0-3
+pid 8450's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 8451's current affinity list: 0-3
+pid 8451's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 8477's current affinity list: 0-3
+pid 8477's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 8478's current affinity list: 0-3
+pid 8478's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 8479's current affinity list: 0-3
+pid 8479's new affinity list: 0,1
+Cpus_allowed_list:	0-1

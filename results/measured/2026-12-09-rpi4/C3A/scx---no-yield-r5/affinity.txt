@@ -1,0 +1,12 @@
+pid 51512's current affinity list: 0-3
+pid 51512's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 51513's current affinity list: 0-3
+pid 51513's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 51514's current affinity list: 0-3
+pid 51514's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 51515's current affinity list: 0-3
+pid 51515's new affinity list: 0,1
+Cpus_allowed_list:	0-1

@@ -1,0 +1,12 @@
+pid 43815's current affinity list: 0-3
+pid 43815's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 43816's current affinity list: 0-3
+pid 43816's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 43817's current affinity list: 0-3
+pid 43817's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 43818's current affinity list: 0-3
+pid 43818's new affinity list: 0,1
+Cpus_allowed_list:	0-1

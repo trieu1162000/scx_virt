@@ -1,0 +1,12 @@
+pid 50035's current affinity list: 0-3
+pid 50035's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 50036's current affinity list: 0-3
+pid 50036's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 50037's current affinity list: 0-3
+pid 50037's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 50038's current affinity list: 0-3
+pid 50038's new affinity list: 0,1
+Cpus_allowed_list:	0-1

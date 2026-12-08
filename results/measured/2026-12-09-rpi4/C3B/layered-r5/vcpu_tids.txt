@@ -1,0 +1,6 @@
+0 9636 aarch64
+1 9637 aarch64
+2 9638 aarch64
+0 9663 aarch64
+1 9664 aarch64
+2 9665 aarch64

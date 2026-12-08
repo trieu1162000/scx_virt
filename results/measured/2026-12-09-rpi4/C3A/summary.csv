@@ -1,0 +1,36 @@
+run,policy,load,p50,p99,p999,max,throughput,host_bench,vcpu0_wait_ms,vcpu1_wait_ms,status
+cpuset-r1,cpuset,?,,,,,2978452,4431555,5891.31,5994.85,ok
+cpuset-r2,cpuset,?,,,,,2876569,5624861,5698.83,5267.48,ok
+cpuset-r3,cpuset,?,,,,,3021916,5788659,5250.61,5275.24,ok
+cpuset-r4,cpuset,?,,,,,3016782,4426111,6016.49,5268.22,ok
+cpuset-r5,cpuset,?,,,,,3077153,3907239,4950.63,5497.39,ok
+eevdf-r1,EEVDF,?,,,,,3158768,7577653,5813.17,5799.91,ok
+eevdf-r2,EEVDF,?,,,,,3166619,7103112,6472.02,6141.80,ok
+eevdf-r3,EEVDF,?,,,,,3270090,8503567,7004.76,6220.82,ok
+eevdf-r4,EEVDF,?,,,,,3539422,6402906,6498.33,6766.54,ok
+eevdf-r5,EEVDF,?,,,,,3138623,8952341,6005.18,6089.78,ok
+fifo-r1,FIFO,?,,,,,,4892753,23.31,17.12,no-guest-result
+fifo-r2,FIFO,?,,,,,,4789090,2.72,7.14,no-guest-result
+fifo-r3,FIFO,?,,,,,,4653338,3.42,11.38,no-guest-result
+fifo-r4,FIFO,?,,,,,,4164652,11.04,0.71,no-guest-result
+fifo-r5,FIFO,?,,,,,,4522741,21.61,15.65,no-guest-result
+lavd-r1,scx_lavd,?,,,,,1701912,5588265,5574.80,5450.91,ok
+lavd-r2,scx_lavd,?,,,,,2007078,5648574,5448.00,5582.76,ok
+lavd-r3,scx_lavd,?,,,,,2029267,4718877,5419.65,5409.14,ok
+lavd-r4,scx_lavd,?,,,,,2021041,5742790,5500.16,5219.32,ok
+lavd-r5,scx_lavd,?,,,,,1951363,5283370,5436.40,5439.56,ok
+layered-r1,scx_layered,?,,,,,1573180,7070514,7720.74,8326.72,ok
+layered-r2,scx_layered,?,,,,,1448332,5928699,8535.19,8722.69,ok
+layered-r3,scx_layered,?,,,,,1567330,6875036,8641.29,8443.78,ok
+layered-r4,scx_layered,?,,,,,1435442,6275601,8470.63,8823.10,ok
+layered-r5,scx_layered,?,,,,,1463145,6498051,9042.04,9058.33,ok
+scx---no-yield-r1,scx_virt --no-yield,?,,,,,1902334,7637213,6547.40,6318.15,ok
+scx---no-yield-r2,scx_virt --no-yield,?,,,,,1912889,7601925,5917.97,5890.09,ok
+scx---no-yield-r3,scx_virt --no-yield,?,,,,,1860141,7248640,6115.44,6335.13,ok
+scx---no-yield-r4,scx_virt --no-yield,?,,,,,1896681,7004797,6342.95,6081.60,ok
+scx---no-yield-r5,scx_virt --no-yield,?,,,,,1908750,6877313,6762.16,6834.34,ok
+scx-r1,scx_virt,?,,,,,4194301,6920853,5942.39,6052.76,ok
+scx-r2,scx_virt,?,,,,,4188731,7083769,5005.53,6102.81,ok
+scx-r3,scx_virt,?,,,,,4204598,5611116,4182.51,5446.92,ok
+scx-r4,scx_virt,?,,,,,4192685,6529487,6579.26,5731.70,ok
+scx-r5,scx_virt,?,,,,,4207296,7486884,5489.08,6064.76,ok

@@ -1,0 +1,12 @@
+pid 45044's current affinity list: 0-3
+pid 45044's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 45045's current affinity list: 0-3
+pid 45045's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 45046's current affinity list: 0-3
+pid 45046's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 45047's current affinity list: 0-3
+pid 45047's new affinity list: 0,1
+Cpus_allowed_list:	0-1

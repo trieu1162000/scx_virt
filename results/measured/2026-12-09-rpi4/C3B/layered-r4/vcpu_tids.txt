@@ -1,0 +1,6 @@
+0 8273 aarch64
+1 8274 aarch64
+2 8275 aarch64
+0 8300 aarch64
+1 8301 aarch64
+2 8302 aarch64

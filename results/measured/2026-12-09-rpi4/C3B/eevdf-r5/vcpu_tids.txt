@@ -1,0 +1,6 @@
+0 9000 aarch64
+1 9001 aarch64
+2 9002 aarch64
+0 9027 aarch64
+1 9028 aarch64
+2 9029 aarch64

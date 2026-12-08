@@ -1,0 +1,6 @@
+0 7143 aarch64
+1 7144 aarch64
+2 7145 aarch64
+0 7170 aarch64
+1 7171 aarch64
+2 7172 aarch64

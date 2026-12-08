@@ -1,0 +1,6 @@
+0 2706 aarch64
+1 2707 aarch64
+2 2708 aarch64
+0 2734 aarch64
+1 2735 aarch64
+2 2736 aarch64

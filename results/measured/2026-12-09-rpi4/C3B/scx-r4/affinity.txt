@@ -1,0 +1,18 @@
+pid 7343's current affinity list: 0-3
+pid 7343's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 7344's current affinity list: 0-3
+pid 7344's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 7345's current affinity list: 0-3
+pid 7345's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 7370's current affinity list: 0-3
+pid 7370's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 7371's current affinity list: 0-3
+pid 7371's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 7372's current affinity list: 0-3
+pid 7372's new affinity list: 0,1
+Cpus_allowed_list:	0-1

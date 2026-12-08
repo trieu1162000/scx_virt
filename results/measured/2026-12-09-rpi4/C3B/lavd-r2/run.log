@@ -1,0 +1,8 @@
+0 4080 aarch64
+1 4081 aarch64
+2 4082 aarch64
+0 4108 aarch64
+1 4109 aarch64
+2 4110 aarch64
+./experiments/run-cell.sh: line 364:  4144 Killed                  VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" > "$out/scx.log" 2>&1
+enabled

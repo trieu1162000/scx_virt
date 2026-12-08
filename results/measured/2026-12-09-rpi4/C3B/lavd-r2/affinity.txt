@@ -1,0 +1,36 @@
+pid 54297's current affinity list: 0-3
+pid 54297's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 54298's current affinity list: 0-3
+pid 54298's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 54299's current affinity list: 0-3
+pid 54299's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 54324's current affinity list: 0-3
+pid 54324's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 54325's current affinity list: 0-3
+pid 54325's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 54326's current affinity list: 0-3
+pid 54326's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4080's current affinity list: 0-3
+pid 4080's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4081's current affinity list: 0-3
+pid 4081's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4082's current affinity list: 0-3
+pid 4082's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4108's current affinity list: 0-3
+pid 4108's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4109's current affinity list: 0-3
+pid 4109's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 4110's current affinity list: 0-3
+pid 4110's new affinity list: 0,1
+Cpus_allowed_list:	0-1

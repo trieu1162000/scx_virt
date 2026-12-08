@@ -1,0 +1,6 @@
+    PID     TID PSR %CPU COMMAND
+  30614   30614   3 10.3 qemu-system-aar
+  30614   30615   3  0.0 call_rcu
+  30614   30616   3  0.0 IO mon_iothread
+  30614   30617   0  5.7 CPU 0/KVM
+  30614   30618   1  0.0 CPU 1/KVM
