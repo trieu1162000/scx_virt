@@ -15,6 +15,7 @@
 
 #include <stdint.h>
 
+#include <linux/bpf.h>
 #include <bpf/bpf.h>
 #include <bpf/libbpf.h>
 
@@ -38,6 +39,21 @@ static unsigned long long read_stat(struct scx_virt_bpf *skel, __u32 key)
 	if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.stats), &key, &value))
 		return 0;
 	return value;
+}
+
+static void print_prog_stats(const char *name, struct bpf_program *prog)
+{
+	struct bpf_prog_info info = {};
+	__u32 len = sizeof(info);
+	int fd = bpf_program__fd(prog);
+
+	if (fd < 0 || bpf_obj_get_info_by_fd(fd, &info, &len))
+		return;
+	printf("bpf_prog=%s run_cnt=%llu run_time_ns=%llu avg_ns=%llu\n",
+	       name, (unsigned long long)info.run_cnt,
+	       (unsigned long long)info.run_time_ns,
+	       info.run_cnt ? (unsigned long long)(info.run_time_ns /
+						   info.run_cnt) : 0);
 }
 
 static int parse_args(int argc, char **argv, __u64 *cmax, __u64 *slice,
@@ -134,6 +150,18 @@ int main(int argc, char **argv)
 		       read_stat(skel, 9), read_stat(skel, 10), read_stat(skel, 11),
 		       read_stat(skel, 12));
 	}
+
+	print_prog_stats("kvm_load", skel->progs.kvm_load);
+	print_prog_stats("kvm_wakeup", skel->progs.kvm_wakeup);
+	print_prog_stats("select_cpu", skel->progs.scx_virt_select_cpu);
+	print_prog_stats("enqueue", skel->progs.scx_virt_enqueue);
+	print_prog_stats("running", skel->progs.scx_virt_running);
+	print_prog_stats("stopping", skel->progs.scx_virt_stopping);
+	print_prog_stats("enable", skel->progs.scx_virt_enable);
+	print_prog_stats("yield", skel->progs.scx_virt_yield);
+	print_prog_stats("dispatch", skel->progs.scx_virt_dispatch);
+	print_prog_stats("init_task", skel->progs.scx_virt_init_task);
+	print_prog_stats("init", skel->progs.scx_virt_init);
 
 out:
 	if (ops_link)
