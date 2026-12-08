@@ -6,7 +6,8 @@
  *
  *   - vmlinux.h comes from the *running* kernel's BTF. It contains
  *     struct sched_ext_ops, struct task_struct, the scx_* enums and the
- *     scx_bpf_* kfunc prototypes. No separate compatibility shim is required.
+ *     scx_bpf_* kfunc prototypes. The small SCX_LEGACY_612 shim maps the
+ *     6.12 dispatch/consume names to the 6.13+ names.
  *   - BPF_STRUCT_OPS places a function in the struct_ops section that
  *     libbpf's skeleton loader knows how to connect to sched_ext_ops.
  *   - SCX_OPS_DEFINE creates the BPF_MAP_TYPE_STRUCT_OPS map itself.
@@ -20,6 +21,17 @@
 
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_tracing.h>
+
+/*
+ * Linux 6.12 exposes scx_bpf_dispatch()/scx_bpf_consume(); 6.13+ exposes
+ * scx_bpf_dsq_insert()/scx_bpf_dsq_move_to_local(). Build with
+ * -DSCX_LEGACY_612 when compiling against a 6.12 BTF.
+ */
+#ifdef SCX_LEGACY_612
+#define scx_bpf_dsq_insert scx_bpf_dispatch
+#define scx_bpf_dsq_move_to_local scx_bpf_consume
+#define scx_bpf_now() bpf_ktime_get_ns()
+#endif
 
 /*
  * A non-sleepable struct_ops callback. The section name must match the
