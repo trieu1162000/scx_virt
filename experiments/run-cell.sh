@@ -10,6 +10,7 @@
 #   VCPU_PCPUS=2           host pCPUs reserved for vCPUs
 #   HOG_CPU=0-15           host CPUs eligible for the background hogs
 #   HOGS=8                 number of unpinned background hogs
+#   HOST_BENCH_SECS=0      optional host counter duration in seconds
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
 #   SCX_LAYERED_BIN=...    path to scx_layered
@@ -74,6 +75,7 @@ cleanup() {
 		kill "${hogs[@]}" 2>/dev/null || true
 	fi
 	if [[ -n "${monpid:-}" ]]; then kill "$monpid" 2>/dev/null || true; fi
+	if [[ -n "${bpid:-}" ]]; then kill "$bpid" 2>/dev/null || true; fi
 	rmdir "$cg" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -238,6 +240,19 @@ elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset 
 		exit 1
 	fi
 	ps -L -o pid,tid,psr,pcpu,comm -p "$qpid" >"$out/ps.txt" 2>&1 || true
+fi
+
+if [[ "${HOST_BENCH_SECS:-0}" -gt 0 ]]; then
+	python3 -c 'import sys,time
+end = time.monotonic() + float(sys.argv[1])
+n = 0
+while time.monotonic() < end:
+	n += 1
+print(n)' "$HOST_BENCH_SECS" >"$out/host-bench.txt" 2>&1 &
+	bpid=$!
+	if [[ "$policy" == cpuset ]]; then
+		echo "$bpid" >"$cg/cgroup.procs"
+	fi
 fi
 
 python3 "$SCRIPT_DIR/monitor-vcpu.py" "$out/vcpu_tids.txt" 20 "$out/monitor.csv" \
