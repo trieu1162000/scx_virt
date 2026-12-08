@@ -15,7 +15,7 @@ negative result.
 
 | Claim | Experiment | Command | Expected result |
 |---|---|---|---|
-| C1: host work on a vCPU pCPU inflates tail latency | EEVDF 4× vs `scx_virt` | `make exp-smoke` | EEVDF p99/vCPU0 wait materially higher than `scx_virt` |
+| Host work on a vCPU pCPU inflates tail latency | EEVDF 4× vs `scx_virt` | `make exp-smoke` | EEVDF p99/vCPU0 wait materially higher than `scx_virt` |
 | C2: generic sched_ext does not close the gap | `scx_simple` 4× | `make exp-main` | p99 at least as bad as EEVDF |
 | C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | `make exp-main` | p99 below EEVDF, above `scx_virt` |
 | C4: fixed placement + host steering improves the tail | `scx_virt` 4× | `make exp-smoke` / `make exp-main` | p99/p999 and vCPU0 wait below layered; throughput flat |
@@ -81,12 +81,13 @@ The kernel config fragment is [`../kernel.config`](../kernel.config). If
 ## 5. Build
 
 ```bash
-make          # build/scx_virt and build/vcpu_vtime
+make          # build/scx_virt
 make check    # shellcheck/bash -n/py_compile; no root required
 ```
 
-The build compiles BPF C with clang, generates skeletons with bpftool,
-and links two C loaders against libbpf. `vmlinux.h` is generated
+The build compiles BPF C with clang, generates a skeleton with bpftool,
+and links the loader against libbpf. The `vcpu_vtime` comparison loader
+is available through `make build/vcpu_vtime`. `vmlinux.h` is generated
 from the running kernel's BTF and is not committed.
 
 ## 6. Guest image

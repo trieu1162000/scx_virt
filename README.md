@@ -64,7 +64,7 @@ Requirements: Linux with `sched_ext`, `clang`, `bpftool`, `libbpf`,
 vector figures additionally requires `pdflatex` and `pdftocairo`.
 
 ```bash
-make          # builds build/scx_virt and build/vcpu_vtime
+make          # builds build/scx_virt
 make check    # shell, Python, link, and public-tree static checks
 make figures  # compiles figures/*.tex into docs/figures/*.svg
 ```

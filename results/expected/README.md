@@ -9,7 +9,7 @@ absolute values vary by machine.
 
 | Claim | Experiment | Expected direction | Tolerance / caveat |
 |---|---|---|---|
-| C1: host work on a vCPU pCPU inflates guest tail latency | EEVDF 4× | p99 and vCPU0 wait materially higher than 1× | Testbed-dependent; WSL2 noise can be large |
+| Host work on a vCPU pCPU inflates guest tail latency | EEVDF 4× | p99 and vCPU0 wait materially higher than 1× | Testbed-dependent; WSL2 noise can be large |
 | C2: generic sched_ext does not close the gap | `scx_simple` 4× | p99 and vCPU0 wait at least as bad as EEVDF, often worse | `scx_simple` is not vCPU-aware |
 | C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | p99 well below EEVDF, above the prototype | Single tuned config |
 | C4: fixed placement + host steering improves the tail | `scx_virt` 4× | p99/p999 and vCPU0 wait below `scx_layered`; throughput flat or higher | p99 variance is large; report all runs |
