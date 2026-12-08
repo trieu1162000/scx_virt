@@ -10,10 +10,10 @@ absolute values vary by machine.
 | Claim | Experiment | Expected direction | Tolerance / caveat |
 |---|---|---|---|
 | Host work on a vCPU pCPU inflates guest tail latency | EEVDF 4× | p99 and vCPU0 wait materially higher than 1× | Testbed-dependent; WSL2 noise can be large |
-| C2: generic sched_ext does not close the gap | `scx_simple` 4× | p99 and vCPU0 wait at least as bad as EEVDF, often worse | `scx_simple` is not vCPU-aware |
-| C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | p99 well below EEVDF, above the prototype | Single tuned config |
-| C4: fixed placement + host steering improves the tail | `scx_virt` 4× | p99/p999 and vCPU0 wait below `scx_layered`; throughput flat or higher | p99 variance is large; report all runs |
-| C5: true overcommit is unsolved | 4 vCPUs / 2 pCPUs | `scx_virt` does not complete guest boot; `scx_layered` degrades | Negative result; do not present as solved |
+| Generic sched_ext does not distinguish vCPUs | `scx_simple` 4× | p99 and vCPU0 wait at least as bad as EEVDF, often worse | `scx_simple` is not vCPU-aware |
+| A tuned layered vCPU layer narrows the gap | `scx_layered` 4× | p99 well below EEVDF, above the prototype | Single tuned config |
+| KVM wakeup credit changes overcommit latency | `scx_virt` 4 vCPU / 2 pCPU | collect p99 and boot completion against EEVDF and cpuset | Ten boots completed; p99 above controls |
+| True overcommit remains a latency challenge | 4 vCPUs / 2 pCPUs | compare guest p99 and boot completion; keep the negative result | Negative result; do not present as solved |
 
 ## Quantitative sanity ranges (reference testbed)
 

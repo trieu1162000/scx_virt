@@ -16,10 +16,10 @@ negative result.
 | Claim | Experiment | Command | Expected result |
 |---|---|---|---|
 | Host work on a vCPU pCPU inflates tail latency | EEVDF 4× vs `scx_virt` | `make exp-smoke` | EEVDF p99/vCPU0 wait materially higher than `scx_virt` |
-| C2: generic sched_ext does not close the gap | `scx_simple` 4× | `make exp-main` | p99 at least as bad as EEVDF |
-| C3: a tuned layered vCPU layer narrows the gap | `scx_layered` 4× | `make exp-main` | p99 below EEVDF, above `scx_virt` |
-| C4: fixed placement + host steering improves the tail | `scx_virt` 4× | `make exp-smoke` / `make exp-main` | p99/p999 and vCPU0 wait below layered; throughput flat |
-| C5: true overcommit is unsolved | 4 vCPU / 2 pCPU | `make exp-overcommit` | `scx_virt` stalls guest boot; layered degrades |
+| Generic sched_ext does not distinguish vCPUs | `scx_simple` 4× | `make exp-main` | p99 at least as bad as EEVDF |
+| A tuned layered vCPU layer narrows the gap | `scx_layered` 4× | `make exp-main` | p99 below EEVDF, above `scx_virt` |
+| KVM wakeup credit changes overcommit latency | `scx_virt` 4 vCPU / 2 pCPU | `make exp-overcommit` | compare p99 and boot completion with EEVDF and cpuset |
+| True overcommit remains a latency challenge | 4 vCPU / 2 pCPU | `make exp-overcommit` | boots complete; p99 above controls in the current prototype |
 
 The quantitative sanity ranges are in
 [`../results/expected/README.md`](../results/expected/README.md). The reference measurement set is in
