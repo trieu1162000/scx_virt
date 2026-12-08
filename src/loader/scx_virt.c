@@ -41,7 +41,7 @@ static unsigned long long read_stat(struct scx_virt_bpf *skel, __u32 key)
 }
 
 static int parse_args(int argc, char **argv, __u64 *cmax, __u64 *slice,
-		      bool *no_wakeup)
+		      bool *no_wakeup, bool *no_yield)
 {
 	int i;
 
@@ -52,8 +52,10 @@ static int parse_args(int argc, char **argv, __u64 *cmax, __u64 *slice,
 			*slice = strtoull(argv[++i], NULL, 0);
 		else if (!strcmp(argv[i], "--no-wakeup"))
 			*no_wakeup = true;
+		else if (!strcmp(argv[i], "--no-yield"))
+			*no_yield = true;
 		else {
-			fprintf(stderr, "usage: %s [--cmax ns] [--slice ns] [--no-wakeup]\n",
+			fprintf(stderr, "usage: %s [--cmax ns] [--slice ns] [--no-wakeup] [--no-yield]\n",
 				argv[0]);
 			return -1;
 		}
@@ -71,10 +73,11 @@ int main(int argc, char **argv)
 	struct bpf_link *kprobe_link = NULL, *trace_link = NULL, *ops_link = NULL;
 	__u64 cmax = 500000, slice = 2000000;
 	bool no_wakeup = false;
+	bool no_yield = false;
 	struct sigaction sa = {};
 	int err;
 
-	if (parse_args(argc, argv, &cmax, &slice, &no_wakeup))
+	if (parse_args(argc, argv, &cmax, &slice, &no_wakeup, &no_yield))
 		return 2;
 
 	sa.sa_handler = on_signal;
@@ -91,6 +94,7 @@ int main(int argc, char **argv)
 	skel->rodata->cmax_ns = cmax;
 	skel->rodata->slice_ns = slice;
 	skel->rodata->no_wakeup = no_wakeup;
+	skel->rodata->no_yield = no_yield;
 
 	err = scx_virt_bpf__load(skel);
 	if (err) {
@@ -118,14 +122,17 @@ int main(int argc, char **argv)
 		goto out;
 	}
 
-	printf("scx_virt running: cmax=%llu ns slice=%llu ns no_wakeup=%d\n",
-	       (unsigned long long)cmax, (unsigned long long)slice, no_wakeup);
+	printf("scx_virt running: cmax=%llu ns slice=%llu ns no_wakeup=%d no_yield=%d\n",
+	       (unsigned long long)cmax, (unsigned long long)slice, no_wakeup,
+	       no_yield);
 	while (!stop) {
 		sleep(1);
-		printf("detected=%llu wakeups=%llu kicks=%llu probe=%llu trace=%llu sel=%llu enq=%llu credit_enq=%llu idle_sel=%llu\n",
+		printf("detected=%llu wakeups=%llu kicks=%llu probe=%llu trace=%llu sel=%llu enq=%llu credit_enq=%llu idle_sel=%llu yield_calls=%llu yield_directed=%llu yield_donated=%llu yield_kicks=%llu\n",
 		       read_stat(skel, 0), read_stat(skel, 1), read_stat(skel, 2),
 		       read_stat(skel, 3), read_stat(skel, 4), read_stat(skel, 5),
-		       read_stat(skel, 6), read_stat(skel, 7), read_stat(skel, 8));
+		       read_stat(skel, 6), read_stat(skel, 7), read_stat(skel, 8),
+		       read_stat(skel, 9), read_stat(skel, 10), read_stat(skel, 11),
+		       read_stat(skel, 12));
 	}
 
 out:

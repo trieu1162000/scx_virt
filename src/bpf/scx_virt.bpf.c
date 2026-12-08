@@ -24,6 +24,7 @@ char _license[] SEC("license") = "GPL";
 const volatile u64 cmax_ns = 500000;
 const volatile u64 slice_ns = 2000000;
 const volatile bool no_wakeup = false;
+const volatile bool no_yield = false;
 
 struct task_ctx {
 	u8 is_vcpu;
@@ -54,7 +55,8 @@ struct {
 
 /* 0: detected vCPUs, 1: valid wakeups, 2: preempt kicks, 3: probe hits,
  * 4: trace hits, 5: select calls, 6: enqueues, 7: credit enqueues,
- * 8: idle selects.
+ * 8: idle selects, 9: yield calls, 10: directed yields, 11: donated
+ * yields, 12: yield kicks.
  */
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
@@ -64,6 +66,7 @@ struct {
 } stats SEC(".maps");
 
 static u64 vtime_now;
+static u64 pending_urgent;
 
 static void stat_inc(u32 idx)
 {
@@ -220,6 +223,18 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 	if (tctx->is_vcpu && (enq_flags & SCX_ENQ_WAKEUP))
 		tctx->credit_ns = cmax_ns;
 
+	if (tctx->is_vcpu && tctx->yield_urgent) {
+		u64 slice = tctx->credit_ns ? min_u64(tctx->credit_ns,
+						       slice_ns) : slice_ns;
+		u64 vtime = vtime_now > tctx->credit_ns ?
+				    vtime_now - tctx->credit_ns : 0;
+
+		p->scx.dsq_vtime = vtime;
+		scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, slice, vtime,
+					 SCX_ENQ_HEAD);
+		return;
+	}
+
 	if (tctx->is_vcpu && tctx->credit_ns) {
 		u64 slice = min_u64(tctx->credit_ns, slice_ns);
 		s32 cpu = scx_bpf_task_cpu(p);
@@ -288,11 +303,76 @@ void BPF_STRUCT_OPS(scx_virt_stopping, struct task_struct *p, bool runnable)
 	tctx->credit_ns = tctx->credit_ns > delta ? tctx->credit_ns - delta : 0;
 }
 
+bool BPF_STRUCT_OPS(scx_virt_yield, struct task_struct *from,
+		    struct task_struct *to)
+{
+	struct task_ctx *from_ctx, *to_ctx;
+	s32 target_cpu;
+
+	stat_inc(9);
+	if (to)
+		stat_inc(10);
+	if (no_yield || !to) {
+		from->scx.slice = 0;
+		return false;
+	}
+
+	from_ctx = task_ctx_of(from);
+	to_ctx = task_ctx_of(to);
+	if (!from_ctx || !to_ctx || !from_ctx->is_vcpu ||
+	    !to_ctx->is_vcpu || from == to) {
+		from->scx.slice = 0;
+		return false;
+	}
+
+	from->scx.slice = 0;
+	from_ctx->credit_ns = 0;
+	to_ctx->credit_ns = cmax_ns;
+	to_ctx->yield_urgent = 1;
+	__sync_fetch_and_add(&pending_urgent, 1);
+
+	target_cpu = scx_bpf_task_cpu(to);
+	if (target_cpu >= 0 &&
+	    cpu_state_get(target_cpu) != CPU_STATE_CREDITED) {
+		scx_bpf_kick_cpu(target_cpu, SCX_KICK_PREEMPT);
+		stat_inc(12);
+	}
+	stat_inc(11);
+	return true;
+}
+
+static __always_inline bool dispatch_urgent(s32 cpu)
+{
+	struct task_struct *p;
+	u32 scanned = 0;
+
+	bpf_for_each(scx_dsq, p, SHARED_DSQ, 0) {
+		struct task_ctx *tctx;
+
+		if (scanned >= 8)
+			break;
+		scanned++;
+		tctx = task_ctx_of(p);
+		if (!tctx || !tctx->yield_urgent)
+			continue;
+		if (!bpf_cpumask_test_cpu((u32)cpu, p->cpus_ptr))
+			continue;
+		if (!scx_bpf_dsq_move(BPF_FOR_EACH_ITER, p, SCX_DSQ_LOCAL, 0))
+			continue;
+		tctx->yield_urgent = 0;
+		if (pending_urgent)
+			__sync_fetch_and_add(&pending_urgent, -1);
+		return true;
+	}
+	return false;
+}
+
 void BPF_STRUCT_OPS(scx_virt_dispatch, s32 cpu, struct task_struct *prev)
 {
-	(void)cpu;
 	(void)prev;
 	if (scx_bpf_dsq_move_to_local(BOOST_DSQ))
+		return;
+	if (pending_urgent && dispatch_urgent(cpu))
 		return;
 	if (scx_bpf_dsq_move_to_local(SHARED_DSQ))
 		return;
@@ -315,6 +395,7 @@ SCX_OPS_DEFINE(scx_virt_ops,
 	       .running    = (void *)scx_virt_running,
 	       .stopping   = (void *)scx_virt_stopping,
 	       .enable     = (void *)scx_virt_enable,
+	       .yield      = (void *)scx_virt_yield,
 	       .init_task  = (void *)scx_virt_init_task,
 	       .init       = (void *)scx_virt_init,
 	       .flags      = SCX_OPS_KEEP_BUILTIN_IDLE,

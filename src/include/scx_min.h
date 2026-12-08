@@ -70,6 +70,11 @@
 #define SCX_DSQ_LOCAL_ON_CPU(cpu) (SCX_DSQ_LOCAL_ON | (u64)(cpu))
 #define time_before(a, b) ((s64)((a) - (b)) < 0)
 
+/* Iterator argument for scx_bpf_dsq_move() inside bpf_for_each(). */
+#ifndef BPF_FOR_EACH_ITER
+#define BPF_FOR_EACH_ITER (&___it)
+#endif
+
 #ifndef NULL
 #define NULL ((void *)0)
 #endif
