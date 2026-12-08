@@ -125,14 +125,23 @@ static void report(void)
 
 int main(int argc, char **argv)
 {
-	int duration = argc > 1 ? atoi(argv[1]) : 10;
+	int duration = 10;
+	int no_thr = 0;
 	int cpus = ncpus();
 	pthread_t lat, thr, hogs[2];
-	int have_thr = cpus > 1;
+	int have_thr;
 	int nr_hogs = 0;
+	int i;
 
+	for (i = 1; i < argc; i++) {
+		if (!strcmp(argv[i], "--no-thr"))
+			no_thr = 1;
+		else
+			duration = atoi(argv[i]);
+	}
 	if (duration <= 0)
 		duration = 10;
+	have_thr = cpus > 1 && !no_thr;
 
 	printf("latprobe start duration=%ds cpus=%d\n", duration, cpus);
 	pthread_create(&lat, NULL, latency_thread, (void *)1000000L);

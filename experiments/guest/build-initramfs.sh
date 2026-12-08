@@ -25,6 +25,7 @@ if [[ -f latprobe.c ]]; then
 	cp latprobe rootfs/latprobe
 	chmod 755 rootfs/latprobe
 fi
+printf '%s\n' "${LATPROBE_ARGS:-}" >rootfs/latprobe.args
 if [[ -f spinlock.c ]]; then
 	gcc -O2 -static -pthread spinlock.c -o spinlock
 	cp spinlock rootfs/spinlock
