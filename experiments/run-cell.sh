@@ -11,6 +11,8 @@
 #   HOG_CPU=0-15           host CPUs eligible for the background hogs
 #   HOGS=8                 number of unpinned background hogs
 #   HOST_BENCH_SECS=0      optional host counter duration in seconds
+#   SCX_VIRT_ARGS=         extra arguments for the scx_virt loader
+#   GUEST_INIT=...         guest init script; defaults to init-latprobe.sh
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
 #   SCX_LAYERED_BIN=...    path to scx_layered
@@ -32,6 +34,10 @@ mkdir -p "$out"
 SMP=${SMP:-2}
 VCPU_PCPUS=${VCPU_PCPUS:-2}
 PIN_MODE=${PIN_MODE:-distinct}
+scx_virt_args=()
+if [[ -n "${SCX_VIRT_ARGS:-}" ]]; then
+	read -r -a scx_virt_args <<<"$SCX_VIRT_ARGS"
+fi
 if [[ "$PIN_MODE" == distinct && "$SMP" -ne "$VCPU_PCPUS" ]]; then
 	echo "distinct pinning requires SMP == VCPU_PCPUS (got SMP=$SMP, VCPU_PCPUS=$VCPU_PCPUS)" >&2
 	echo "use PIN_MODE=share for overcommit tests" >&2
@@ -95,7 +101,7 @@ done
 
 scheduler_started=0
 if [[ "$policy" == scx ]]; then
-	"$BUILD/scx_virt" >"$out/scx.log" 2>&1 &
+	"$BUILD/scx_virt" "${scx_virt_args[@]}" >"$out/scx.log" 2>&1 &
 	spid=$!
 	for _ in $(seq 1 50); do
 		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
@@ -113,7 +119,7 @@ fi
 if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
 fi
-(cd "$GUEST" && ./build-initramfs.sh init-latprobe.sh >/dev/null)
+(cd "$GUEST" && ./build-initramfs.sh "${GUEST_INIT:-init-latprobe.sh}" >/dev/null)
 (cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
 qpid=$(cat "$GUEST/qemu.pid")
 sleep 1
@@ -216,7 +222,7 @@ elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset 
 	fi
 
 	case "$policy" in
-	scx) bin_args=() ;;
+	scx) bin_args=("${scx_virt_args[@]}") ;;
 	vtime) bin_args=("$out/vcpu_tids.txt") ;;
 	simple) bin_args=() ;;
 

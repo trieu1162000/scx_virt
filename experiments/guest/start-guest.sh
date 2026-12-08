@@ -35,7 +35,7 @@ qemu_args=(
 	"${qemu_machine[@]}"
 	-smp "${SMP:-2}" -m 1024
 	-kernel vmlinuz-virt -initrd initramfs.cpio.gz
-	-append "console=$console"
+	-append "console=$console ${GUEST_APPEND:-}"
 	-display none -serial file:guest.log
 	-qmp unix:qmp.sock,server=on,wait=off
 	-daemonize -pidfile qemu.pid -no-reboot

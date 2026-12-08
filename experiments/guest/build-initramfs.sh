@@ -19,11 +19,16 @@ fi
 cp "$init_script" rootfs/init
 chmod 755 rootfs/init
 
-# Static probe so it runs in the minimal Alpine initramfs.
+# Static probes so they run in the minimal Alpine initramfs.
 if [[ -f latprobe.c ]]; then
 	gcc -O2 -static -pthread latprobe.c -o latprobe
 	cp latprobe rootfs/latprobe
 	chmod 755 rootfs/latprobe
+fi
+if [[ -f spinlock.c ]]; then
+	gcc -O2 -static -pthread spinlock.c -o spinlock
+	cp spinlock rootfs/spinlock
+	chmod 755 rootfs/spinlock
 fi
 
 cd rootfs
