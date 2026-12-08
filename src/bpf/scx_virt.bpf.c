@@ -183,6 +183,16 @@ static bool vcpu_target(struct task_struct *p, u32 *target)
  * Tasks with restricted affinity are not steered: the target may not be in
  * their cpus_mask, and an invalid local DSQ target disables the scheduler.
  */
+static __always_inline bool target_allowed(struct task_struct *p, u32 cpu)
+{
+	/*
+	 * A migration-disabled task cannot be moved to another CPU's local
+	 * DSQ, even when its affinity mask allows it. sched_ext disables the
+	 * policy if the insert is attempted from dispatch or enqueue.
+	 */
+	return !p->migration_disabled && bpf_cpumask_test_cpu(cpu, p->cpus_ptr);
+}
+
 static s32 host_target_cpu(struct task_struct *p)
 {
 	u32 zero = 0;
@@ -190,7 +200,7 @@ static s32 host_target_cpu(struct task_struct *p)
 	u32 *nr = bpf_map_lookup_elem(&nr_reserved_pcpus, &zero);
 	u32 reserved = (nr && *nr) ? *nr : 2;
 
-	if (reserved >= n || p->nr_cpus_allowed != n)
+	if (reserved >= n || p->nr_cpus_allowed != n || p->migration_disabled)
 		return -1;
 	return reserved + ((u32)p->pid % (n - reserved));
 }
@@ -205,7 +215,7 @@ s32 BPF_STRUCT_OPS(scx_virt_select_cpu, struct task_struct *p, s32 prev_cpu,
 	s32 host_cpu;
 
 	stat_inc(7);
-	if (vcpu_target(p, &target) && bpf_cpumask_test_cpu(target, p->cpus_ptr)) {
+	if (vcpu_target(p, &target) && target_allowed(p, target)) {
 		stat_inc(8);
 		return target;
 	}
@@ -236,8 +246,7 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 		u32 cpu, tid = task_tid_in_ns(p);
 
 		stat_inc(0);
-		if (!vcpu_target(p, &cpu) ||
-		    !bpf_cpumask_test_cpu(cpu, p->cpus_ptr)) {
+		if (!vcpu_target(p, &cpu) || !target_allowed(p, cpu)) {
 			/*
 			 * A QMP placement can disagree with the affinity the
 			 * VM manager actually applied. Never insert into an
