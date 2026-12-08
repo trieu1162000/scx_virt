@@ -29,7 +29,7 @@ BPF_CFLAGS := -g -O2 -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -mcpu=v3 \
 	      -I/usr/include/$(MULTIARCH)
 CFLAGS := -g -O2 -Wall -Wextra -Ibuild $(LIBBPF_CFLAGS)
 
-BINS := build/scx_virt build/vcpu_vtime
+BINS := build/scx_virt
 
 .PHONY: all clean distclean check check-public install-hooks figures exp-smoke exp-main exp-trace exp-overcommit exp-all
 

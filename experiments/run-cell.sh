@@ -91,6 +91,22 @@ for _ in $(seq 1 30); do
 	sleep 0.1
 done
 
+scheduler_started=0
+if [[ "$policy" == scx ]]; then
+	"$BUILD/scx_virt" >"$out/scx.log" 2>&1 &
+	spid=$!
+	for _ in $(seq 1 50); do
+		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
+		sleep 0.1
+	done
+	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
+		echo "scx failed to attach before guest start" >&2
+		cat "$out/scx.log" >&2
+		exit 1
+	fi
+	scheduler_started=1
+fi
+
 # Build the guest image and probe on first use.
 if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
@@ -184,7 +200,7 @@ if [[ "$policy" == lavd || "$policy" == layered ]]; then
 		exit 1
 	fi
 	ps -L -o pid,tid,psr,pcpu,comm -p "$qpid" >"$out/ps.txt" 2>&1 || true
-elif [[ "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
+elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
 	case "$policy" in
 	scx) bin="$BUILD/scx_virt" ;;
 	vtime) bin="$BUILD/vcpu_vtime" ;;
@@ -198,7 +214,8 @@ elif [[ "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
 	fi
 
 	case "$policy" in
-	scx | vtime) bin_args=("$out/vcpu_tids.txt") ;;
+	scx) bin_args=() ;;
+	vtime) bin_args=("$out/vcpu_tids.txt") ;;
 	simple) bin_args=() ;;
 
 	central) bin_args=(-c "${CENTRAL_CPU:-15}") ;;
