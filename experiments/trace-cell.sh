@@ -110,7 +110,9 @@ simple)
 	;;
 layered)
 	SCX_LAYERED_BIN=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-	"$SCX_LAYERED_BIN" "f:$SCRIPT_DIR/configs/scx_layered-vcpu.json" >"$out/scx.log" 2>&1 &
+	python3 "$SCRIPT_DIR/gen-layered-config.py" \
+		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+	"$SCX_LAYERED_BIN" "f:$out/scx_layered.json" >"$out/scx.log" 2>&1 &
 	spid=$!
 	;;
 eevdf) ;;

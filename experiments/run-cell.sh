@@ -3,17 +3,18 @@
 # selected host scheduler (EEVDF, scx_virt, or an upstream sched_ext baseline).
 #
 # Usage:
-#   ./run-cell.sh <eevdf|scx|vtime|simple|central|layered> <1x|2x|4x> <outdir>
+#   ./run-cell.sh <eevdf|cpuset|fifo|scx|vtime|simple|central|layered|lavd> <1x|2x|4x> <outdir>
 #
 # Environment:
 #   SMP=2                  guest vCPUs
-#   VCPU_PCPUS=2           host pCPUs reserved for vCPUs (scx/vtime)
+#   VCPU_PCPUS=2           host pCPUs reserved for vCPUs
 #   HOG_CPU=0-15           host CPUs eligible for the background hogs
 #   HOGS=8                 number of unpinned background hogs
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
 #   SCX_LAYERED_BIN=...    path to scx_layered
 #   SCX_CENTRAL_BIN=...    path to scx_central
+#   SCX_LAVD_BIN=...       path to scx_lavd
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -21,7 +22,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD="$ROOT/build"
 GUEST="$SCRIPT_DIR/guest"
 
-usage="usage: $0 <eevdf|scx|vtime|simple|central|layered> <1x|2x|4x> <outdir>"
+usage="usage: $0 <eevdf|cpuset|fifo|scx|vtime|simple|central|layered|lavd> <1x|2x|4x> <outdir>"
 policy=${1:?$usage}
 load=${2:?$usage}
 out=${3:?$usage}
@@ -37,7 +38,7 @@ if [[ "$PIN_MODE" == distinct && "$SMP" -ne "$VCPU_PCPUS" ]]; then
 fi
 
 case "$policy" in
-eevdf | scx | vtime | simple | central | layered) ;;
+eevdf | cpuset | fifo | scx | vtime | simple | central | layered | lavd) ;;
 *)
 	echo "unknown policy: $policy" >&2
 	exit 2
@@ -59,6 +60,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 hogs=()
+cg=/sys/fs/cgroup/scx-virt-host
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
 	pkill -x scx_virt 2>/dev/null || true
@@ -66,11 +68,13 @@ cleanup() {
 	pkill -x scx_simple 2>/dev/null || true
 	pkill -x scx_central 2>/dev/null || true
 	pkill -x scx_layered 2>/dev/null || true
+	pkill -x scx_lavd 2>/dev/null || true
 	if [[ -n "${qpid:-}" ]]; then kill "$qpid" 2>/dev/null || true; fi
 	if ((${#hogs[@]})); then
 		kill "${hogs[@]}" 2>/dev/null || true
 	fi
 	if [[ -n "${monpid:-}" ]]; then kill "$monpid" 2>/dev/null || true; fi
+	rmdir "$cg" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -79,6 +83,7 @@ pkill -x vcpu_vtime 2>/dev/null || true
 pkill -x scx_simple 2>/dev/null || true
 pkill -x scx_central 2>/dev/null || true
 pkill -x scx_layered 2>/dev/null || true
+pkill -x scx_lavd 2>/dev/null || true
 qpid_old=$(cat "$GUEST/qemu.pid" 2>/dev/null || true)
 if [[ -n "$qpid_old" ]]; then kill "$qpid_old" 2>/dev/null || true; fi
 for _ in $(seq 1 30); do
@@ -118,16 +123,68 @@ while read -r cpu tid _; do
 	grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
 done <"$out/vcpu_tids.txt"
 
+# The cpuset control confines host load to the pCPUs that are not reserved for
+# vCPUs. It is the static-isolation oracle for the EEVDF comparison.
+if [[ "$policy" == cpuset ]]; then
+	host_first=$VCPU_PCPUS
+	host_last=$(($(nproc) - 1))
+	if ((host_first > host_last)); then
+		echo "cpuset control needs at least one host pCPU" >&2
+		exit 2
+	fi
+	mkdir -p "$cg"
+	echo "+cpuset" >/sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || true
+	echo "$host_first-$host_last" >"$cg/cpuset.cpus"
+	echo 0 >"$cg/cpuset.mems" 2>/dev/null || true
+fi
+
+if [[ "$policy" == fifo ]]; then
+	while read -r _cpu tid _; do
+		chrt -f -p 50 "$tid" >>"$out/chrt.txt" 2>&1
+	done <"$out/vcpu_tids.txt"
+fi
+
 # Host load. Default: 2/4/8 hogs on CPUs 0-1. For the main artifact cell use
 # HOG_CPU=0-15 HOGS=8, i.e. unpinned host work that can land on vCPU pCPUs.
 hog_cpu=${HOG_CPU:-0-1}
 hog_n=${HOGS:-$((2 * mult))}
 for _ in $(seq 1 "$hog_n"); do
 	taskset -c "$hog_cpu" yes >/dev/null &
-	hogs+=("$!")
+	pid=$!
+	hogs+=("$pid")
+	if [[ "$policy" == cpuset ]]; then
+		echo "$pid" >"$cg/cgroup.procs"
+	fi
 done
 
-if [[ "$policy" != eevdf ]]; then
+if [[ "$policy" == lavd ]]; then
+	bin=${SCX_LAVD_BIN:-$ROOT/third_party/scx/target/release/scx_lavd}
+	bin_args=()
+elif [[ "$policy" == layered ]]; then
+	bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
+	python3 "$SCRIPT_DIR/gen-layered-config.py" \
+		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+	bin_args=("f:$out/scx_layered.json")
+fi
+
+if [[ "$policy" == lavd || "$policy" == layered ]]; then
+	[[ -x "$bin" ]] || {
+		echo "scheduler binary not executable: $bin" >&2
+		exit 1
+	}
+	VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
+	spid=$!
+	for _ in $(seq 1 50); do
+		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
+		sleep 0.1
+	done
+	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
+		echo "$policy failed to attach" >&2
+		cat "$out/scx.log" >&2
+		exit 1
+	fi
+	ps -L -o pid,tid,psr,pcpu,comm -p "$qpid" >"$out/ps.txt" 2>&1 || true
+elif [[ "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
 	case "$policy" in
 	scx) bin="$BUILD/scx_virt" ;;
 	vtime) bin="$BUILD/vcpu_vtime" ;;
@@ -143,7 +200,7 @@ if [[ "$policy" != eevdf ]]; then
 	case "$policy" in
 	scx | vtime) bin_args=("$out/vcpu_tids.txt") ;;
 	simple) bin_args=() ;;
-	layered) bin_args=("f:$SCRIPT_DIR/configs/scx_layered-vcpu.json") ;;
+
 	central) bin_args=(-c "${CENTRAL_CPU:-15}") ;;
 	esac
 

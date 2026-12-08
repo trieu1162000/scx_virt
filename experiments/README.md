@@ -25,12 +25,13 @@ For EEVDF use `run-cell.sh eevdf 4x ...`. For the baselines, build them first
 ```text
 run-cell.sh          one A/B cell (EEVDF, scx, vtime, simple, central, layered)
 trace-cell.sh        one cell with a 3 s ftrace window
+gen-layered-config.py generate the scx_layered vCPU-layer JSON for this host
 analyze-cell.py      summarize one output directory
 analyze-trace.py     per-pCPU occupancy from trace.txt
 monitor-vcpu.py      sample vCPU schedstat wait/run and migrations
 build-scx-simple.py  build the upstream scx_simple example (kernel tree)
 build-scx-layered.sh clone and build pinned scx_layered v1.1.5
-configs/             scx_layered vCPU-layer configuration
+configs/             environment profiles; layered JSON is generated at run time
 guest/               Alpine initramfs, latprobe, QEMU/QMP helpers
 tools/               manual host-load and classifier debugging helpers
 ```
@@ -88,7 +89,8 @@ python3 experiments/build-scx-simple.py
 ./experiments/build-scx-layered.sh
 ```
 
-The reported `scx_layered` result uses one configuration; it is not a search
+`gen-layered-config.py` computes the vCPU layer fraction from `nproc` and
+`VCPU_PCPUS`; the reported `scx_layered` result uses one configuration, not a search
 for its best parameters. See [`../docs/evaluation.md`](../docs/evaluation.md)
 for the methodology and limitations.
 

@@ -26,7 +26,8 @@
 The host load is controlled with `taskset` affinity (without cgroup cpusets). The `scx_layered` baseline uses one tuned configuration:
 `CommPrefix: CPU`, `Grouped` with two reserved CPUs, 500 µs slice, preempt;
 the host layer is `Open`. The configuration is in
-[`experiments/configs/scx_layered-vcpu.json`](../experiments/configs/scx_layered-vcpu.json).
+`experiments/gen-layered-config.py`, which computes the vCPU fraction from
+`nproc` and `VCPU_PCPUS`.
 
 `scx_simple` was built from the WSL kernel's `tools/sched_ext` tree and patched
 only for the older `dsq_vtime` API exposed by that kernel. The `scx_virt`
