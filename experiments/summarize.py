@@ -21,9 +21,15 @@ LAT_RE = re.compile(
 )
 THR_RE = re.compile(r"THR iterations=(\d+)")
 SPIN_RE = re.compile(r"SPIN iterations=(\d+)")
+REDIS_RE = re.compile(
+    r'"(?:SET|GET)","([\d.]+)","([\d.]+)","([\d.]+)","([\d.]+)","([\d.]+)",'
+    r'"([\d.]+)","([\d.]+)"'
+)
 
 POLICY_ORDER = ["EEVDF", "cpuset", "FIFO", "scx_simple", "scx_layered",
-                "scx_lavd", "scx_virt"]
+                "scx_lavd", "scx_virt", "scx_virt --no-wakeup",
+                "scx_virt --no-yield", "scx_virt cmax250",
+                "scx_virt cmax1000"]
 POLICY_NAMES = {
     "eevdf": "EEVDF",
     "cpuset": "cpuset",
@@ -37,6 +43,14 @@ POLICY_NAMES = {
 
 def policy_of(path: Path) -> str:
     name = path.name.lower()
+    if "cmax250000" in name:
+        return "scx_virt cmax250"
+    if "cmax1000000" in name:
+        return "scx_virt cmax1000"
+    if "no-wakeup" in name:
+        return "scx_virt --no-wakeup"
+    if "no-yield" in name:
+        return "scx_virt --no-yield"
     if "overcommit" in name:
         for key in ("eevdf", "cpuset", "fifo", "simple", "layered", "lavd",
                     "scx"):
@@ -79,6 +93,7 @@ def metrics_of(path: Path) -> dict:
     lat = LAT_RE.search(log)
     thr = THR_RE.search(log)
     spin = SPIN_RE.search(log)
+    redis = REDIS_RE.findall(log)
     host_bench = path / "host-bench.txt"
     host_count = int(host_bench.read_text().strip()) if host_bench.exists() else ""
     tids = tids_of(path)
@@ -104,7 +119,7 @@ def metrics_of(path: Path) -> dict:
         "host_bench": host_count,
         "vcpu0_wait_ms": "",
         "vcpu1_wait_ms": "",
-        "status": "ok" if (lat or spin) else "no-guest-result",
+        "status": "ok" if (lat or spin or redis) else "no-guest-result",
     }
     if lat:
         row.update(
@@ -112,6 +127,13 @@ def metrics_of(path: Path) -> dict:
             p99=lat.group(3),
             p999=lat.group(4),
             max=lat.group(5),
+        )
+    if redis:
+        row.update(
+            p50=f"{max(float(r[3]) for r in redis):.3f}",
+            p99=f"{max(float(r[5]) for r in redis):.3f}",
+            max=f"{max(float(r[6]) for r in redis):.3f}",
+            throughput=f"{max(float(r[0]) for r in redis):.3f}",
         )
     if thr:
         row["throughput"] = thr.group(1)
