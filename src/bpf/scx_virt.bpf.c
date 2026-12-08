@@ -38,14 +38,23 @@ struct {
 	__type(value, struct task_ctx);
 } task_storage SEC(".maps");
 
+enum cpu_sched_state {
+	CPU_STATE_IDLE = 0,
+	CPU_STATE_UNCREDITED = 1,
+	CPU_STATE_CREDITED = 2,
+};
+
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
 	__uint(key_size, sizeof(u32));
 	__uint(value_size, sizeof(u8));
 	__uint(max_entries, MAX_CPUS);
-} cpu_credited SEC(".maps");
+} cpu_state SEC(".maps");
 
-/* 0: auto-detected vCPUs, 1: wakeup credits, 2: preempt kicks. */
+/* 0: detected vCPUs, 1: valid wakeups, 2: preempt kicks, 3: probe hits,
+ * 4: trace hits, 5: select calls, 6: enqueues, 7: credit enqueues,
+ * 8: idle selects.
+ */
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
 	__uint(key_size, sizeof(u32));
@@ -79,26 +88,26 @@ static __always_inline struct task_ctx *task_ctx_get(struct task_struct *p)
 				    BPF_LOCAL_STORAGE_GET_F_CREATE);
 }
 
-static __always_inline bool cpu_is_credited(s32 cpu)
+static __always_inline u8 cpu_state_get(s32 cpu)
 {
 	u32 key;
 	u8 *v;
 
 	if (cpu < 0 || cpu >= MAX_CPUS)
-		return false;
+		return CPU_STATE_IDLE;
 	key = (u32)cpu;
-	v = bpf_map_lookup_elem(&cpu_credited, &key);
-	return v && *v;
+	v = bpf_map_lookup_elem(&cpu_state, &key);
+	return v ? *v : CPU_STATE_IDLE;
 }
 
-static __always_inline void set_cpu_credited(s32 cpu, u8 value)
+static __always_inline void set_cpu_state(s32 cpu, u8 value)
 {
 	u32 key;
 
 	if (cpu < 0 || cpu >= MAX_CPUS)
 		return;
 	key = (u32)cpu;
-	bpf_map_update_elem(&cpu_credited, &key, &value, BPF_ANY);
+	bpf_map_update_elem(&cpu_state, &key, &value, BPF_ANY);
 }
 
 s32 BPF_STRUCT_OPS(scx_virt_init_task, struct task_struct *p,
@@ -116,6 +125,11 @@ s32 BPF_STRUCT_OPS(scx_virt_init_task, struct task_struct *p,
 	tctx->credit_ns = 0;
 	tctx->run_start_ns = 0;
 	return 0;
+}
+
+void BPF_STRUCT_OPS(scx_virt_enable, struct task_struct *p)
+{
+	p->scx.dsq_vtime = vtime_now;
 }
 
 SEC("kprobe/kvm_arch_vcpu_ioctl_run")
@@ -158,9 +172,10 @@ int kvm_wakeup(struct kvm_wakeup_args *args)
 		tctx->is_vcpu = 1;
 		stat_inc(0);
 	}
-	if (!no_wakeup && args->valid) {
-		tctx->credit_ns = args->waited ? cmax_ns : cmax_ns / 2;
+	if (args->valid) {
 		stat_inc(1);
+		if (!no_wakeup && !args->waited)
+			tctx->credit_ns = cmax_ns / 2;
 	}
 	return 0;
 }
@@ -176,11 +191,15 @@ s32 BPF_STRUCT_OPS(scx_virt_select_cpu, struct task_struct *p, s32 prev_cpu,
 	cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
 	if (is_idle) {
 		stat_inc(8);
-		u64 slice = slice_ns;
+		if (tctx && tctx->is_vcpu)
+			tctx->credit_ns = cmax_ns;
+		{
+			u64 slice = slice_ns;
 
-		if (tctx && tctx->is_vcpu && tctx->credit_ns)
-			slice = min_u64(tctx->credit_ns, slice_ns);
-		scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice, 0);
+			if (tctx && tctx->is_vcpu && tctx->credit_ns)
+				slice = min_u64(tctx->credit_ns, slice_ns);
+			scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice, 0);
+		}
 	}
 	return cpu;
 }
@@ -197,6 +216,9 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 		return;
 	}
 
+	if (tctx->is_vcpu && (enq_flags & SCX_ENQ_WAKEUP))
+		tctx->credit_ns = cmax_ns;
+
 	if (tctx->is_vcpu && tctx->credit_ns) {
 		u64 slice = min_u64(tctx->credit_ns, slice_ns);
 		s32 cpu = scx_bpf_task_cpu(p);
@@ -204,8 +226,10 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 		stat_inc(7);
 
 		vtime = vtime_now > tctx->credit_ns ? vtime_now - tctx->credit_ns : 0;
+		p->scx.dsq_vtime = vtime;
 		scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, slice, vtime, enq_flags);
-		if (cpu >= 0 && !cpu_is_credited(cpu)) {
+		if (cpu >= 0 && (enq_flags & SCX_ENQ_WAKEUP) &&
+		    cpu_state_get(cpu) == CPU_STATE_UNCREDITED) {
 			scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 			stat_inc(2);
 		}
@@ -214,8 +238,8 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 
 	/* Fair-share fallback for host tasks and uncredited vCPUs. */
 	vtime = p->scx.dsq_vtime;
-	if (vtime_now > slice_ns && time_before(vtime, vtime_now - slice_ns))
-		vtime = vtime_now - slice_ns;
+	if (time_before(vtime, vtime_now))
+		vtime = vtime_now;
 	p->scx.dsq_vtime = vtime;
 	scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, slice_ns, vtime, enq_flags);
 
@@ -232,12 +256,15 @@ void BPF_STRUCT_OPS(scx_virt_running, struct task_struct *p)
 	struct task_ctx *tctx = task_ctx_of(p);
 	s32 cpu = scx_bpf_task_cpu(p);
 
-	if (!tctx)
+	if (!tctx) {
+		set_cpu_state(cpu, CPU_STATE_UNCREDITED);
 		return;
+	}
 	tctx->run_start_ns = scx_bpf_now();
 	if (time_before(vtime_now, p->scx.dsq_vtime))
 		vtime_now = p->scx.dsq_vtime;
-	set_cpu_credited(cpu, tctx->is_vcpu && tctx->credit_ns ? 1 : 0);
+	set_cpu_state(cpu, (tctx->is_vcpu && tctx->credit_ns) ?
+			    CPU_STATE_CREDITED : CPU_STATE_UNCREDITED);
 }
 
 void BPF_STRUCT_OPS(scx_virt_stopping, struct task_struct *p, bool runnable)
@@ -247,7 +274,7 @@ void BPF_STRUCT_OPS(scx_virt_stopping, struct task_struct *p, bool runnable)
 	s32 cpu = scx_bpf_task_cpu(p);
 
 	(void)runnable;
-	set_cpu_credited(cpu, 0);
+	set_cpu_state(cpu, CPU_STATE_IDLE);
 	if (!tctx)
 		return;
 	delta = scx_bpf_now() - tctx->run_start_ns;
@@ -275,6 +302,7 @@ SCX_OPS_DEFINE(scx_virt_ops,
 	       .dispatch   = (void *)scx_virt_dispatch,
 	       .running    = (void *)scx_virt_running,
 	       .stopping   = (void *)scx_virt_stopping,
+	       .enable     = (void *)scx_virt_enable,
 	       .init_task  = (void *)scx_virt_init_task,
 	       .init       = (void *)scx_virt_init,
 	       .flags      = SCX_OPS_KEEP_BUILTIN_IDLE,
