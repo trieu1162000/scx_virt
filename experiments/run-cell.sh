@@ -103,12 +103,40 @@ scheduler_started=0
 if [[ "$policy" == scx ]]; then
 	"$BUILD/scx_virt" "${scx_virt_args[@]}" >"$out/scx.log" 2>&1 &
 	spid=$!
-	for _ in $(seq 1 50); do
+	for _ in $(seq 1 300); do
 		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
 		sleep 0.1
 	done
 	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
 		echo "scx failed to attach before guest start" >&2
+		cat "$out/scx.log" >&2
+		exit 1
+	fi
+	scheduler_started=1
+fi
+
+if [[ "$policy" == layered || "$policy" == lavd ]]; then
+	if [[ "$policy" == layered ]]; then
+		bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
+		python3 "$SCRIPT_DIR/gen-layered-config.py" \
+			--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+		bin_args=("f:$out/scx_layered.json")
+	else
+		bin=${SCX_LAVD_BIN:-$ROOT/third_party/scx/target/release/scx_lavd}
+		bin_args=()
+	fi
+	[[ -x "$bin" ]] || {
+		echo "scheduler binary not executable: $bin" >&2
+		exit 1
+	}
+	VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
+	spid=$!
+	for _ in $(seq 1 300); do
+		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
+		sleep 0.1
+	done
+	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
+		echo "$policy failed to attach before guest start" >&2
 		cat "$out/scx.log" >&2
 		exit 1
 	fi
@@ -198,7 +226,7 @@ if [[ "$policy" == lavd || "$policy" == layered ]]; then
 	}
 	VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
 	spid=$!
-	for _ in $(seq 1 50); do
+	for _ in $(seq 1 300); do
 		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
 		sleep 0.1
 	done
@@ -236,7 +264,7 @@ elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset 
 		VCPU_PCPUS=${VCPU_PCPUS:-2} "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
 	fi
 	spid=$!
-	for _ in $(seq 1 50); do
+	for _ in $(seq 1 300); do
 		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
 		sleep 0.1
 	done
@@ -273,8 +301,14 @@ done
 
 cp "$GUEST/guest.log" "$out/guest.log"
 kill "$monpid" 2>/dev/null || true
-if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
+if [[ -n "${spid:-}" ]]; then
+	kill "$spid" 2>/dev/null || true
+	for _ in $(seq 1 20); do
+		kill -0 "$spid" 2>/dev/null || break
+		sleep 0.1
+	done
+	kill -9 "$spid" 2>/dev/null || true
+fi
 if ((${#hogs[@]})); then kill "${hogs[@]}" 2>/dev/null || true; fi
-wait 2>/dev/null || true
 sleep 1
 cat /sys/kernel/sched_ext/state
