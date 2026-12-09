@@ -2,11 +2,12 @@
 
 ## 1. Problem
 
-A KVM host runs each guest vCPU as a host task. To the host scheduler, that
-task is indistinguishable from any other runnable task. When host work occupies
-the pCPU that carries a latency-sensitive vCPU, the vCPU cannot execute guest
-code until the host task yields or is preempted. The guest observes this as
-vCPU runnable wait; a periodic guest workload observes it as tail latency.
+A KVM host runs each guest vCPU as a host task. EEVDF has no vCPU class: the
+QEMU thread competes on weight and virtual time even though its comm is
+visible. When host work occupies the pCPU that carries a latency-sensitive
+vCPU, the vCPU cannot execute guest code until the host task yields or is
+preempted. The guest observes this as vCPU runnable wait; a periodic guest
+workload observes it as tail latency.
 
 The guest may run EEVDF, a real-time policy, or its own sched_ext policy; it
 cannot schedule a vCPU that the host is not running. The prototype targets
