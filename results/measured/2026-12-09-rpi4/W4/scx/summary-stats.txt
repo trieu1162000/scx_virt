@@ -1,0 +1,5 @@
+trace=runs/w4-scx-stats/trace.txt span_ms=3007.6
+cpu0: switches=47178 vcpu=55.0% host_hog=44.8% idle=0.0% other=0.2%
+cpu1: switches=47146 vcpu=52.5% host_hog=47.3% idle=0.0% other=0.3%
+cpu2: switches=333 vcpu=0.0% host_hog=100.0% idle=0.0% other=0.0%
+cpu3: switches=328 vcpu=0.0% host_hog=99.8% idle=0.0% other=0.2%

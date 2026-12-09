@@ -164,7 +164,9 @@ Key BPF maps:
 | `stats` | index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
-then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
+then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. With
+`kernel.bpf_stats_enabled=1`, the loader prints per-program call counts and
+average runtime for the KVM hooks and scheduler callbacks. The
 `vcpu_vtime` comparison loader is built explicitly with
 `make build/vcpu_vtime`.
 

@@ -243,5 +243,33 @@ pCPUs. Values are guest spin iterations per ten seconds.
 
 `scx_virt` beats the upstream sched_ext baselines and the no-yield ablation in
 both overcommit cells. In C3b it remains below EEVDF and cpuset, so the
-directed-yield path does not close the two-VM gap on this four-core host. A
-three-second ftrace and rendered figure update were not completed.
+directed-yield path does not close the two-VM gap on this four-core host.
+
+### W4: three-second ftrace windows
+
+The trace harness ran with two vCPUs, two reserved pCPUs, four host hogs, and
+a three-second window. Per-CPU occupancy:
+
+| Policy | pCPU0 vCPU | pCPU1 vCPU | pCPU2 host | pCPU3 host |
+|---|---:|---:|---:|---:|
+| EEVDF | 87.7% | 71.0% | 100.0% | 99.8% |
+| `scx_layered` | 64.6% | 71.5% | 99.8% | 99.6% |
+| `scx_lavd` | 64.2% | 58.8% | 99.9% | 99.6% |
+| `scx_virt` | 51.6% | 50.8% | 99.9% | 99.9% |
+
+The scx_virt BPF runtime counters from the loader were:
+
+| Program | Calls | Average ns |
+|---|---:|---:|
+| `select_cpu` | 1,290 | 1,515 |
+| `enqueue` | 367,710 | 453 |
+| `running` | 368,454 | 321 |
+| `stopping` | 368,450 | 437 |
+| `yield` | 179,886 | 921 |
+| `dispatch` | 368,394 | 2,778 |
+| `kvm_load` | 207,857 | 291 |
+| `kvm_wakeup` | 844 | 260 |
+
+The counters cover the loader lifetime rather than only the three-second trace
+window; the table therefore reports average cost per call. Trace summaries are
+under `results/measured/2026-12-09-rpi4/W4/`.
