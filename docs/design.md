@@ -126,8 +126,9 @@ vCPU that runs longer than its credit returns to fair sharing.
 `ops.select_cpu()` calls `scx_bpf_select_cpu_dfl()` with
 `SCX_OPS_KEEP_BUILTIN_IDLE`. When the default path reports an idle CPU, a vCPU
 receives full wakeup credit and the task is inserted into the local DSQ for the
-fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
-`BOOST_DSQ` before `SHARED_DSQ`. `ops.init()` creates both DSQs with
+fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` first checks the
+per-pCPU urgent flag and scans `SHARED_DSQ`, then drains `BOOST_DSQ`, and
+finally drains `SHARED_DSQ`. `ops.init()` creates both DSQs with
 `scx_bpf_create_dsq()`.
 
 ### 4.5 Directed yield
