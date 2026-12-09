@@ -2,7 +2,7 @@
 # Trace one evaluation cell with ftrace: host vCPU scheduling + KVM entry/exit.
 #
 # Usage:
-#   ./trace-cell.sh <eevdf|scx|simple|layered> <outdir>
+#   ./trace-cell.sh <eevdf|scx|simple|layered|lavd> <outdir>
 #
 # Environment:
 #   SMP=2 HOG_CPU=0-15 HOGS=8 VCPU_PCPUS=2 TRACE_SECS=3 BOOT_WAIT=5
@@ -17,7 +17,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD="$ROOT/build"
 GUEST="$SCRIPT_DIR/guest"
 
-usage="usage: $0 <eevdf|scx|simple|layered> <outdir>"
+usage="usage: $0 <eevdf|scx|simple|layered|lavd> <outdir>"
 policy=${1:?$usage}
 out=${2:?$usage}
 mkdir -p "$out"
@@ -33,6 +33,10 @@ hog_n=${HOGS:-2}
 SMP=${SMP:-2}
 VCPU_PCPUS=${VCPU_PCPUS:-2}
 PIN_MODE=${PIN_MODE:-distinct}
+scx_virt_args=()
+if [[ -n "${SCX_VIRT_ARGS:-}" ]]; then
+	read -r -a scx_virt_args <<<"$SCX_VIRT_ARGS"
+fi
 if [[ "$PIN_MODE" == distinct && "$SMP" -ne "$VCPU_PCPUS" ]]; then
 	echo "distinct pinning requires SMP == VCPU_PCPUS" >&2
 	echo "use PIN_MODE=share for overcommit tests" >&2
@@ -46,6 +50,7 @@ cleanup() {
 	pkill -x vcpu_vtime 2>/dev/null || true
 	pkill -x scx_simple 2>/dev/null || true
 	pkill -x scx_layered 2>/dev/null || true
+	pkill -x scx_lavd 2>/dev/null || true
 	if [[ -n "${qpid:-}" ]]; then kill "$qpid" 2>/dev/null || true; fi
 	if ((${#hogs[@]})); then kill "${hogs[@]}" 2>/dev/null || true; fi
 }
@@ -59,6 +64,36 @@ for _ in $(seq 1 30); do
 	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == disabled ]] && break
 	sleep 0.1
 done
+
+scheduler_started=0
+if [[ "$policy" == scx ]]; then
+	VCPU_PCPUS="$VCPU_PCPUS" "$BUILD/scx_virt" "${scx_virt_args[@]}" \
+		>"$out/scx.log" 2>&1 &
+	spid=$!
+	scheduler_started=1
+elif [[ "$policy" == layered ]]; then
+	SCX_LAYERED_BIN=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
+	python3 "$SCRIPT_DIR/gen-layered-config.py" \
+		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+	"$SCX_LAYERED_BIN" "f:$out/scx_layered.json" >"$out/scx.log" 2>&1 &
+	spid=$!
+	scheduler_started=1
+elif [[ "$policy" == lavd ]]; then
+	SCX_LAVD_BIN=${SCX_LAVD_BIN:-$ROOT/third_party/scx/target/release/scx_lavd}
+	"$SCX_LAVD_BIN" >"$out/scx.log" 2>&1 &
+	spid=$!
+	scheduler_started=1
+fi
+if [[ "$scheduler_started" -eq 1 ]]; then
+	for _ in $(seq 1 300); do
+		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
+		sleep 0.1
+	done
+	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] || {
+		cat "$out/scx.log" >&2
+		exit 1
+	}
+fi
 
 if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
@@ -97,40 +132,19 @@ for _ in $(seq 1 "$hog_n"); do
 	hogs+=("$!")
 done
 
-case "$policy" in
-scx)
-	VCPU_PCPUS=${VCPU_PCPUS:-2} "$BUILD/scx_virt" "$out/vcpu_tids.txt" \
-		>"$out/scx.log" 2>&1 &
-	spid=$!
-	;;
-simple)
-	SCX_SIMPLE_BIN=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple}
-	"$SCX_SIMPLE_BIN" >"$out/scx.log" 2>&1 &
-	spid=$!
-	;;
-layered)
-	SCX_LAYERED_BIN=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-	python3 "$SCRIPT_DIR/gen-layered-config.py" \
-		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
-	"$SCX_LAYERED_BIN" "f:$out/scx_layered.json" >"$out/scx.log" 2>&1 &
-	spid=$!
-	;;
-eevdf) ;;
-*)
-	echo "unknown policy: $policy" >&2
-	exit 2
-	;;
-esac
-
-if [[ "$policy" != eevdf ]]; then
-	for _ in $(seq 1 50); do
-		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
-		sleep 0.1
-	done
-	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
-		cat "$out/scx.log" >&2
-		exit 1
-	fi
+if [[ "$scheduler_started" -eq 0 ]]; then
+	case "$policy" in
+	simple)
+		SCX_SIMPLE_BIN=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple}
+		"$SCX_SIMPLE_BIN" >"$out/scx.log" 2>&1 &
+		spid=$!
+		;;
+	eevdf) ;;
+	*)
+		echo "unknown policy: $policy" >&2
+		exit 2
+		;;
+	esac
 fi
 
 # Let the guest boot and start latprobe, then capture a quiet window.
