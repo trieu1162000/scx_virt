@@ -90,8 +90,8 @@ The trace harness runs a three-second window:
 
 ```bash
 sudo SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 TRACE_SECS=3 \
-  ./experiments/trace-cell.sh scx results/measured/2026-12-09-rpi4/trace-3s/scx
-python3 experiments/analyze-trace.py results/measured/2026-12-09-rpi4/trace-3s/scx/trace.txt --all
+  ./experiments/trace-cell.sh scx /tmp/scx-virt/trace-3s/scx
+python3 experiments/analyze-trace.py /tmp/scx-virt/trace-3s/scx/trace.txt --all
 ```
 
 ## 6. Analysis

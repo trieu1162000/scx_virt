@@ -54,9 +54,9 @@ loader prints per-program BPF call counts and average runtime when
 
 ```bash
 sudo SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 TRACE_SECS=3 \
-  ./experiments/trace-cell.sh eevdf results/measured/trace-3s/eevdf
+  ./experiments/trace-cell.sh eevdf /tmp/scx-virt/trace-3s/eevdf
 python3 experiments/analyze-trace.py \
-  results/measured/trace-3s/eevdf/trace.txt --all
+  /tmp/scx-virt/trace-3s/eevdf/trace.txt --all
 ```
 
 Trace occupancy uses `sched_switch`, `sched_waking`, and the KVM wakeup
