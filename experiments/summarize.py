@@ -111,10 +111,17 @@ def metrics_of(path: Path) -> dict:
                     wait[tid] = wait.get(tid, 0) + int(row["wait_delta_ns"])
                 except (KeyError, ValueError):
                     continue
+    status_path = path / "status"
+    status = "ok" if (lat or spin or redis) else "no-guest-result"
+    if status_path.exists():
+        recorded = status_path.read_text(errors="replace").strip()
+        if recorded:
+            status = recorded
     row = {
         "run": path.name,
         "policy": policy_of(path),
         "load": cell_of(path),
+        "vms": len(spins) if spins else "",
         "p50": "",
         "p99": "",
         "p999": "",
@@ -123,7 +130,7 @@ def metrics_of(path: Path) -> dict:
         "host_bench": host_count,
         "vcpu0_wait_ms": "",
         "vcpu1_wait_ms": "",
-        "status": "ok" if (lat or spin or redis) else "no-guest-result",
+        "status": status,
     }
     if lat:
         row.update(
@@ -183,10 +190,11 @@ def print_table(rows: list[dict]) -> None:
     for load in sorted({r["load"] for r in rows}):
         print(f"\n### {load}\n")
         unit = "ms" if load == "redis-loopback" else "µs"
-        print(f"| Policy | p50 ({unit}) | p99 median ({unit}) | p99 IQR | p99 p vs EEVDF | "
+        print(f"| Policy | VMs | p50 ({unit}) | p99 median ({unit}) | p99 IQR | "
+              "p99 p vs EEVDF | "
               f"p999 ({unit}) | Guest throughput | Host counter | vCPU0 wait (ms) | "
               "vCPU1 wait (ms) | n |")
-        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         base_p99 = [
             float(r["p99"]) for r in rows
             if r["load"] == load and r["policy"] == "EEVDF" and r["p99"] != ""
@@ -220,8 +228,8 @@ def print_table(rows: list[dict]) -> None:
                 p_value = "—" if p is None else f"{p:.3f}"
 
             print(
-                f"| {policy} | {fmt('p50', '.2f')} | {p99_med} | {p99_iqr} | "
-                f"{p_value} | {fmt('p999', '.2f')} | "
+                f"| {policy} | {fmt('vms', '.0f')} | {fmt('p50', '.2f')} | "
+                f"{p99_med} | {p99_iqr} | {p_value} | {fmt('p999', '.2f')} | "
                 f"{fmt('throughput', '.3e')} | {fmt('host_bench', '.0f')} | "
                 f"{fmt('vcpu0_wait_ms', '.2f')} | {fmt('vcpu1_wait_ms', '.2f')} | "
                 f"{len(group)} |"
@@ -241,9 +249,9 @@ def main() -> int:
     if table:
         print_table(rows)
     else:
-        fields = ["run", "policy", "load", "p50", "p99", "p999", "max",
-                  "throughput", "host_bench", "vcpu0_wait_ms", "vcpu1_wait_ms",
-                  "status"]
+        fields = ["run", "policy", "load", "vms", "p50", "p99", "p999",
+                  "max", "throughput", "host_bench", "vcpu0_wait_ms",
+                  "vcpu1_wait_ms", "status"]
         writer = csv.DictWriter(sys.stdout, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
