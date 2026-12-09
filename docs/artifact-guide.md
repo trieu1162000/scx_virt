@@ -76,6 +76,7 @@ affinity.txt    pinning evidence
 guest.log       serial console
 monitor.csv     sampled schedstat wait/run
 host-bench.txt  optional host counter
+status          ok, timeout, or no-guest-result
 scx.log         sched_ext loader output and BPF runtime counters
 ```
 

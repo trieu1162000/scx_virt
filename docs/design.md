@@ -224,7 +224,6 @@ to the BPF policy.
 match `CPU` threads and reserve a grouped CPU set, but its vCPU layer is
 dynamically sized and its open host layer may still use reserved CPUs when they
 look idle. `scx_virt` adds KVM-detected wakeup credit and a boost queue to a
-shared vtime DSQ. It
-is not the first host-side sched_ext vCPU scheduler; ByteDance's `vcpu_sched`
-and the `pvsched` line of work target related problems. See
+shared vtime DSQ. ByteDance's `vcpu_sched` and the `pvsched` line of work
+target related host-side scheduling problems. See
 [`related-work.md`](related-work.md) for the positioning and its limits.

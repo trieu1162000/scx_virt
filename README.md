@@ -8,7 +8,8 @@
 
 A host scheduler sees QEMU vCPU threads as ordinary runnable tasks. Under
 host load, host work can occupy a vCPU's pCPU and inflate guest tail latency.
-`scx_virt` is a host-side sched_ext policy that:
+This repository is an open host-only sched_ext baseline and empirical study.
+The `scx_virt` policy:
 
 - detects vCPUs from `kvm_arch_vcpu_load` and `kvm/kvm_vcpu_wakeup`;
 - grants a bounded wakeup credit and tracks actual run time;
@@ -16,6 +17,8 @@ host load, host work can occupy a vCPU's pCPU and inflate guest tail latency.
 - forwards KVM directed-yield hints through `ops.yield(from, to)`.
 
 The policy requires no guest kernel change, VMM metadata, or new kernel ABI.
+It is not a complete overcommit solution; the evaluation reports the
+isolation, throughput, and host-capacity boundaries.
 
 ![scx_virt system architecture](docs/figures/mechanism.svg)
 

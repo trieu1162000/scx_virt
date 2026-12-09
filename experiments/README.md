@@ -46,9 +46,9 @@ guest/               Alpine rootfs, init.sh, latprobe, spinlock, QMP helper
 ## Output
 
 Each run directory contains `vcpu_tids.txt`, `affinity.txt`, `guest.log`,
-`monitor.csv`, and `host-bench.txt`; sched_ext runs also write `scx.log`. The
-loader prints per-program BPF call counts and average runtime when
-`kernel.bpf_stats_enabled=1`.
+`monitor.csv`, `status`, and `host-bench.txt`; sched_ext runs also write
+`scx.log`. The loader prints per-program BPF call counts and average runtime
+when `kernel.bpf_stats_enabled=1`.
 
 ## Trace capture
 

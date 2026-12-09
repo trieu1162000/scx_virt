@@ -38,9 +38,10 @@ Two vCPUs on two pCPUs, four host hogs on CPUs 0–3.
 3.5× below cpuset. The raw host counter is within 2.2% of EEVDF and 86% above
 cpuset, but cpuset confines the counter to two host CPUs; the raw counter is
 not a capacity comparison. The credit sweeps remain within a few
-microseconds. `--no-wakeup` suppresses only the KVM wakeup tracepoint
-half-credit; full `SCX_ENQ_WAKEUP` credit remains, so the sweep does not
-isolate the wakeup-credit mechanism.
+microseconds. `--no-wakeup` disables the full `SCX_ENQ_WAKEUP` credit, the
+`select_cpu` idle boost, and the KVM wakeup tracepoint half-credit; it does
+not disable directed-yield donation. The sweep is therefore a wakeup-credit
+ablation, not a directed-yield ablation.
 
 ## 3. Light-latency cell
 
