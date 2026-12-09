@@ -29,8 +29,8 @@ scx-no-yield-r2,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1836836,3761194
 scx-no-yield-r3,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1868030,6689083,7028.17,6867.02,ok
 scx-no-yield-r4,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1216223,2788338,7499.41,7207.55,ok
 scx-no-yield-r5,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1939239,6394021,6270.72,5757.25,ok
-scx-r1,scx_virt,overcommit-4v-spinlock,1,,,,,4133706,4272977,7550.26,9057.07,ok
-scx-r2,scx_virt,overcommit-4v-spinlock,1,,,,,3620353,3888715,8249.86,7968.57,ok
-scx-r3,scx_virt,overcommit-4v-spinlock,1,,,,,2747736,7002348,5798.12,7762.45,ok
-scx-r4,scx_virt,overcommit-4v-spinlock,1,,,,,4103531,7660235,5240.97,8571.63,ok
-scx-r5,scx_virt,overcommit-4v-spinlock,1,,,,,2952887,5954396,7664.39,7699.08,ok
+scx-r1,scx_virt,overcommit-4v-spinlock,1,,,,,4173332,6727644,7034.41,7184.34,ok
+scx-r2,scx_virt,overcommit-4v-spinlock,1,,,,,4160502,7845123,6845.39,7441.34,ok
+scx-r3,scx_virt,overcommit-4v-spinlock,1,,,,,4164240,7436948,6800.11,5912.74,ok
+scx-r4,scx_virt,overcommit-4v-spinlock,1,,,,,4188170,7319507,6067.82,7556.94,ok
+scx-r5,scx_virt,overcommit-4v-spinlock,1,,,,,4138428,7658106,6740.12,7692.98,ok
