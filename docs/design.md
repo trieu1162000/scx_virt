@@ -22,10 +22,10 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
   CPU-bound guest thread on vCPU1.
 - Host load: `yes` processes, controlled by `HOGS` and `HOG_CPU`.
 
-The policy does not reserve pCPUs; pinning belongs to the harness. It also does
-not claim to solve true overcommit (`m > k`). The four-vCPU/two-pCPU runs test
-whether the policy keeps the guest bootable and measure the latency cost of
-the current credit path.
+The policy does not reserve pCPUs; pinning belongs to the harness. The C3a
+and C3b runs test overcommit (`m > k`) and keep both guests bootable. The
+directed-yield path closes the gap to the upstream sched_ext baselines, while
+EEVDF and cpuset retain a throughput advantage in the two-VM cell.
 
 ## 3. Design goals and non-goals
 
@@ -47,7 +47,8 @@ Non-goals:
 - Multi-VM fairness or admission control.
 - Production deployment, dynamic topology updates, or hotplug beyond the
   sched_ext handshake.
-- Solving `m > k` overcommit.
+- Guaranteeing EEVDF-beating throughput in `m > k`; the two-VM cell remains
+  below EEVDF and cpuset.
 
 ## 4. Mechanism
 
@@ -134,17 +135,17 @@ fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
 
 `--no-yield` preserves the default yield behavior: `from->scx.slice` becomes
 zero and the callback returns false. With a `to` task and both tasks marked as
-vCPUs, the callback clears the donor's slice and credit, gives the receiver
-`cmax_ns`, marks it `yield_urgent`, increments `pending_urgent`, and kicks the
-receiver's pCPU when that pCPU is not running a credited vCPU.
+vCPUs, the callback clears the donor's slice and credit, adds
+`slice_ns / 2` to the donor's vtime, gives the receiver `cmax_ns`, marks it
+`yield_urgent`, sets the receiver pCPU's `cpu_urgent` flag, and kicks that pCPU
+when it is not running a credited vCPU.
 
-An urgent receiver enters `BOOST_DSQ` at its head. The policy still scans at
-most eight head entries of `SHARED_DSQ` for a task already queued there, moves
-the first urgent task whose affinity includes the current CPU to the local DSQ,
-and decrements `pending_urgent`. When an urgent receiver starts,
-`ops.running()` clears the flag and decrements the counter if it is still set.
-The loader exposes `yield_calls`, `yield_directed`, `yield_donated`, and
-`yield_kicks`.
+An urgent receiver enters `BOOST_DSQ` at its head. Only a CPU whose
+`cpu_urgent` flag is set scans `SHARED_DSQ`; it examines at most sixteen head
+entries, moves the first urgent task whose affinity includes the current CPU to
+the local DSQ, and clears the flag. When an urgent receiver starts,
+`ops.running()` clears the task flag and the pCPU flag. The loader exposes
+`yield_calls`, `yield_directed`, `yield_donated`, and `yield_kicks`.
 
 ## 5. Implementation
 
@@ -161,6 +162,7 @@ Key BPF maps:
 |---|---|---|
 | `task_storage` | task → `struct task_ctx` | vCPU flag, wakeup credit, run start |
 | `cpu_state` | pCPU → `u8` | idle, running uncredited, or running credited |
+| `cpu_urgent` | pCPU → `u8` | a yield receiver targets this pCPU |
 | `stats` | index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
@@ -181,8 +183,8 @@ average runtime for the KVM hooks and scheduler callbacks. The
 4. The policy does not read QMP, translate PID namespaces, or assign fixed
    vCPU-to-pCPU placement.
 5. Directed yield only donates between vCPU tasks. The urgent scan is bounded
-   to eight queue entries and only moves a task whose affinity includes the
-   dispatching CPU.
+   to sixteen queue entries, runs only on pCPUs with `cpu_urgent` set, and only
+   moves a task whose affinity includes the dispatching CPU.
 6. The policy assumes a stable VM topology while attached. Changing the vCPU
    count or CPU affinity requires restarting the loader.
 
