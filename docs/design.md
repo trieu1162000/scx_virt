@@ -201,6 +201,11 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
   10 s. `--no-yield` produced no donations and 1.86 M iterations. With
   `paravirt_spinlocks=off`, the full policy produced 0.80 M donations and
   4.19 M iterations.
+- **Multi-VM gap**: with two three-vCPU guests on two pCPUs, `scx_virt`
+  completes all runs and detects all six vCPUs. It beats `scx_layered`,
+  `scx_lavd`, and `--no-yield`, but EEVDF and cpuset still deliver higher
+  spinlock throughput. The four-core host does not have enough spare capacity
+  for the directed-yield path to close that gap.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
@@ -218,6 +223,7 @@ then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. The
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
 | `HOST_BENCH_SECS` | 0 | optional host counter duration |
 | `--no-yield` | off | disable directed-yield donation |
+| `NR_VMS` | 1 | number of guest VMs in the harness |
 
 The `VCPU_PCPUS` environment variable belongs to the harness pinning layer, not
 to the BPF policy.

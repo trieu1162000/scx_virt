@@ -83,21 +83,22 @@ vCPU jitter without guest changes. It remains an out-of-tree patch series.
 
 | | `scx_virt` | ByteDance `vcpu_sched` | `pvsched` v3 | `scx_layered` vCPU layer |
 |---|---|---|---|---|
-| Signal | `CPU n/KVM` comm; QMP validates TIDs and supplies vCPU→pCPU; affinity check | KVM hints, C0 residency, RIP | guest driver: priority/`nice`/`kern_cs` | comm/cgroup match |
-| Host mechanism | fixed pCPU local DSQ, 500 µs slice, preempt kick; host steering to `N−k` pCPUs | slice adjustment, prompt dispatch, C0-aware selection | policy ops → `sched_setattr`, bounded boost | layer slice/preempt/CPU range |
-| Guest/VMM change | none; QEMU-specific discovery | KVM changes | guest driver + VMM device + host module | none |
-| Regime | host-loaded shared VM with spare pCPUs | fully allocated host, 1:1 pinned | overcommit / latency-sensitive shared VMs | general |
-| Status | local prototype, WSL2/nested KVM | talk only, no public code found | v3 in progress, not upstream | production, configurable |
+| Signal | KVM load/wakeup hooks; `ops.yield` donation | KVM hints, C0 residency, RIP | guest driver: priority/`nice`/`kern_cs` | comm/cgroup match |
+| Host mechanism | shared vtime DSQ, boost DSQ, local preempt path, directed-yield credit | slice adjustment, prompt dispatch, C0-aware selection | policy ops → `sched_setattr`, bounded boost | layer slice/preempt/CPU range |
+| Guest/VMM change | none; no QMP on the scheduling path | KVM changes | guest driver + VMM device + host module | none |
+| Regime | shared and overcommitted VMs on a host-loaded machine | fully allocated host, 1:1 pinned | overcommit / latency-sensitive shared VMs | general |
+| Status | bare-metal RPi 4 prototype | talk only, no public code found | v3 in progress, not upstream | production, configurable |
 
 The defensible framing is:
 
-> `scx_virt` is a host-only, VMM-metadata-driven **partition** policy. It turns
-> an externally supplied vCPU→pCPU assignment into a sched_ext placement
-> decision without guest cooperation, KVM changes, or a new ABI.
+> `scx_virt` is a host-only sched_ext policy that turns KVM vCPU activity and
+> directed-yield hints into vtime credit. It needs no guest cooperation, VMM
+> metadata, or kernel ABI change.
 
-It sits between `scx_layered` (no vCPU topology) and `pvsched` (rich guest
-signals, but a guest driver and VMM device). It is **not** an overcommit
-solution, and it is not the first host-side sched_ext vCPU scheduler.
+It sits between `scx_layered` (no vCPU signals) and `pvsched` (rich guest
+signals, but a guest driver and VMM device). The Raspberry Pi matrix shows the
+gain in the two-vCPU shared cells and the remaining gap in the two-VM
+overcommit cell; it is not an overcommit solution.
 
 ## 4. What this work does not claim
 
@@ -106,16 +107,17 @@ solution, and it is not the first host-side sched_ext vCPU scheduler.
 - It does not claim that `scx_layered` is generally worse. The evaluated
   layered configuration is one tuned point, and layered has a much larger
   tuning space.
-- It does not claim a new kernel interface or guest cooperation. The QMP map is
-  a userspace VMM interface.
+- It does not claim a new kernel interface or guest cooperation. KVM load and
+  wakeup tracepoints plus `ops.yield` are existing interfaces.
 - It does not claim production readiness or multi-tenant fairness.
-- It does not claim to solve true vCPU overcommit; the 4-vCPU/2-pCPU case is a
-  measured failure.
+- It does not claim to solve true vCPU overcommit. The two-VM cell beats the
+  upstream sched_ext baselines and the no-yield ablation but remains below
+  EEVDF and cpuset.
 
 ## 5. Future interface direction
 
-A natural extension is to replace the QMP metadata with `pvsched` hints: the
-policy could consume per-vCPU priority and critical-section state while
-retaining the fixed-placement and host-steering mechanism. That would make
-`scx_virt` a policy implementing the `pvsched` policy interface. A cgroup-based classifier is the obvious portability path for VMMs other
-than QEMU.
+A natural extension is to consume richer per-vCPU hints while retaining the
+shared-vtime and directed-yield mechanisms. The `pvsched` policy interface is
+one possible source for guest priority and critical-section state. A
+cgroup-based classifier is the obvious portability path for VMMs other than
+QEMU.
