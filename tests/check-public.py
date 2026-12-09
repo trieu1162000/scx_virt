@@ -30,7 +30,7 @@ FORBIDDEN_PATHS = [
     re.compile(r"---"),
     re.compile(r"(^|/)(?:C[1-9][aAbB]?|W[1-4]|M[0-9]|v[0-9]+-spec)(?:/|\.md$)"),
     re.compile(r"(?:-opt|-tmp|-bak)(?:/|$)"),
-    re.compile(r"^(?!figures/).*\.tex$"),
+    re.compile(r"\.tex$"),
 ]
 FORBIDDEN_TEXT = re.compile(
     r"ICPADS|HPCC|C\+ paper|private paper|internal research|fresh public root|"

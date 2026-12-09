@@ -2,6 +2,9 @@
 build/
 build-arm64/
 figures/build/
+
+# Local figure sources; only rendered SVGs are public
+*.tex
 *.o
 *.skel.h
 third_party/

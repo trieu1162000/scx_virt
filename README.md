@@ -59,7 +59,7 @@ cells and is reported as a timeout.
 src/            sched_ext policy and userspace loader
 experiments/    guest image, runner, trace harness, and summaries
 results/        curated Raspberry Pi measurements and expected ranges
-figures/        LaTeX/TikZ/PGFPlots sources and render script
+figures/        rendered SVG figures and local render script
 docs/           design, evaluation, related work, and artifact guide
 tests/          link, build/load, and public-tree checks
 ```
@@ -67,13 +67,11 @@ tests/          link, build/load, and public-tree checks
 ## Build
 
 Requirements: Linux with sched_ext, clang, bpftool, libbpf, pkg-config, and
-kernel BTF (`/sys/kernel/btf/vmlinux`). Rendering figures also needs
-`pdflatex` and `pdftocairo`.
+kernel BTF (`/sys/kernel/btf/vmlinux`).
 
 ```bash
 make          # builds build/scx_virt
 make check    # shell, Python, link, and public-tree checks
-make figures  # compiles figures/*.tex into docs/figures/*.svg
 ```
 
 Loading the scheduler and running the VM require root. See
