@@ -22,10 +22,10 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
   CPU-bound guest thread on vCPU1.
 - Host load: `yes` processes, controlled by `HOGS` and `HOG_CPU`.
 
-The policy does not reserve pCPUs; pinning belongs to the harness. The four-vCPU and two-VM overcommit runs test overcommit (`m > k`) and keep both guests bootable. The
-directed-yield path closes the guest-throughput gap to EEVDF, cpuset, and the
-upstream sched_ext baselines in the two-VM cell, while host capacity remains
-below EEVDF and cpuset.
+The policy does not reserve pCPUs; pinning belongs to the harness. The
+four-vCPU and two-VM overcommit runs test overcommit (`m > k`). Their measured
+outcomes, including the host-capacity cost, are reported in
+[`evaluation.md`](evaluation.md).
 
 ## 3. Design goals and non-goals
 
@@ -45,10 +45,8 @@ Non-goals:
 - Load balancing vCPUs across pCPUs, gang scheduling, or SMT awareness.
 - Tracking guest priority, locks, IPIs, or paravirtual hints.
 - Multi-VM fairness or admission control.
-- Production deployment, dynamic topology updates, or hotplug beyond the
-  sched_ext handshake.
-- Guaranteeing both guest and host throughput in `m > k`; the two-VM cell
-  beats EEVDF on guest spin throughput but not on host capacity.
+- Dynamic topology updates or hotplug beyond the sched_ext handshake.
+- Guaranteeing both guest and host throughput in `m > k`.
 
 ## 4. Mechanism
 
@@ -140,12 +138,15 @@ vCPUs, the callback clears the donor's slice and credit, adds
 `yield_urgent`, sets the receiver pCPU's `cpu_urgent` flag, and kicks that pCPU
 when it is not running a credited vCPU.
 
-An urgent receiver enters `BOOST_DSQ` at its head. Only a CPU whose
+A receiver that is enqueued after the yield enters `BOOST_DSQ` at its head;
+a receiver already queued keeps its existing position. Only a CPU whose
 `cpu_urgent` flag is set scans `SHARED_DSQ`; it examines at most sixteen head
 entries, moves the first urgent task whose affinity includes the current CPU to
-the local DSQ, and clears the flag. When an urgent receiver starts,
-`ops.running()` clears the task flag and the pCPU flag. The loader exposes
-`yield_calls`, `yield_directed`, `yield_donated`, and `yield_kicks`.
+the local DSQ, and clears the flag. The current path does not reorder a
+receiver that is already in `BOOST_DSQ`, so directed yield is not a general
+priority donation. When an urgent receiver starts, `ops.running()` clears the
+task flag and the pCPU flag. The loader exposes `yield_calls`,
+`yield_directed`, `yield_donated`, and `yield_kicks`.
 
 ## 5. Implementation
 
@@ -188,38 +189,29 @@ average runtime for the KVM hooks and scheduler callbacks.
 
 - **Late attach**: a vCPU already loaded when the hooks attach is not observed
   until it next loads. Loading the policy before the guest avoids this gap.
-- **Preempt-heavy wakeups**: a wakeup enqueue still sends a preempt kick when
-  the target pCPU runs an uncredited task. With host hogs on the vCPU pCPUs,
-  the kick count stays close to the wakeup count. The direct local insertion
-  keeps latprobe p99 at 96 µs for two vCPUs and 102 µs for four vCPUs on two
-  pCPUs in the clean runs, compared with 4.23/5.27 ms for EEVDF.
-- **Host throughput**: the optional counter measured 8.39 M iterations for
-  `scx_virt` and 5.27 M for cpuset in the two-vCPU cell, and 7.29 M versus
-  5.93 M in the four-vCPU overcommit cell, over the same five-second window.
-- **Yield donation**: under a four-vCPU/two-pCPU spinlock stress, the full
-  policy produced 0.78 M directed donations and 4.17 M guest iterations in
-  10 s. `--no-yield` produced no donations and 1.86 M iterations. With
-  `paravirt_spinlocks=off`, the full policy produced 0.80 M donations and
-  4.19 M iterations.
-- **Multi-VM gap**: with two three-vCPU guests on two pCPUs, `scx_virt`
-  completes all runs and detects all six vCPUs. It reaches 3.77e6 spin
-  iterations, above EEVDF, cpuset, `scx_layered`, `scx_lavd`, and
-  `--no-yield`. Its host counter remains below EEVDF and cpuset, so the
-  four-core host still lacks spare capacity for both objectives.
+- **Preempt-heavy wakeups**: a wakeup enqueue sends a preempt kick when the
+  target pCPU runs an uncredited task. The direct local insertion is the fast
+  path; its measured effect belongs in the evaluation.
+- **Yield donation**: the urgent path scans a bounded number of `SHARED_DSQ`
+  entries and does not reorder a receiver already queued in `BOOST_DSQ`.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
 - **Prototype scope**: no dynamic topology updates, admission control, or
   production hardening.
 
+See [`evaluation.md`](evaluation.md#7-limitations) for the measured cost and
+scope boundaries.
+
+
 ## 8. Parameters
 
 | Parameter | Default | Meaning |
 |---|---:|---|
 | `cmax_ns` | 500 µs | maximum wakeup credit |
-| `slice_ns` | 2 ms | boost and shared queue slice |
+| `slice_ns` | 2 ms | shared-queue slice; boost slice is `min(credit_ns, slice_ns)` |
 | `HOGS` | `2 × load` | number of host `yes` hogs |
-| `HOG_CPU` | `0-3` | harness affinity mask for hogs |
+| `HOG_CPU` | `0-1` | harness default affinity for hogs; the Pi profile uses `0-3` |
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
 | `HOST_BENCH_SECS` | 0 | optional host counter duration |
 | `--no-yield` | off | disable directed-yield donation |

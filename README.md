@@ -21,9 +21,11 @@ The policy requires no guest kernel change, VMM metadata, or new kernel ABI.
 
 ## Measurements
 
-The Raspberry Pi 4 matrix uses five ABBA-interleaved runs per cell. Raw logs,
-host counters, summaries, and environment data are under
+The matrix uses five runs per cell. Values are medians of the committed
+summaries; raw logs and per-run tables are under
 [`results/measured/2026-12-09-rpi4/`](results/measured/2026-12-09-rpi4/).
+The run logs do not record a per-run interleaving order, and the public
+`experiments/reproduce.sh` driver covers a smaller grouped subset.
 
 Two-vCPU shared cell:
 
@@ -36,31 +38,34 @@ Two-vCPU shared cell:
 | `scx_lavd` | 8901.94 | 6,712,255 |
 | **`scx_virt`** | **101.78** | **8,249,382** |
 
-Two-VM spinlock cell:
+Two-VM spinlock cell (median of the sum of both guests):
 
 | Policy | Guest iterations | Host counter |
 |---|---:|---:|
-| EEVDF | 3.60e6 | 6,755,818 |
-| cpuset | 3.53e6 | 4,300,615 |
-| `scx_layered` | 0.93e6 | 6,032,706 |
-| `scx_lavd` | 0.92e6 | 3,135,648 |
-| **`scx_virt`** | **3.77e6** | **3,003,150** |
-| `scx_virt --no-yield` | 1.18e6 | 2,374,352 |
+| EEVDF | 7.17e6 | 6,755,818 |
+| cpuset | 7.04e6 | 4,300,615 |
+| `scx_layered` | 1.89e6 | 6,032,706 |
+| `scx_lavd` | 2.07e6 | 2,910,135 |
+| **`scx_virt`** | **7.54e6** | **2,925,438** |
+| `scx_virt --no-yield` | 2.39e6 | 2,374,352 |
 
-The two-VM cell shows the trade-off: `scx_virt` wins guest spin throughput
-but gives up host capacity relative to EEVDF and cpuset. The Redis cell
-reaches 14.5 ms p99 and 107,600 requests/s; cpuset reaches 5.6 ms and 205,400
-requests/s with a lower host counter. FIFO does not complete the spinlock
-cells and is reported as a timeout.
+The two-VM median hides a bimodal result: `scx_virt` runs range from
+3.2e6 to 7.7e6 iterations, and two of five runs are below the EEVDF median;
+its host counter remains below EEVDF and cpuset. The Redis cell reaches
+14.51 ms p99 and 107,600 requests/s; cpuset reaches 5.62 ms and 205,400
+requests/s. The raw host counter is a single-thread loop, not aggregate host
+capacity. FIFO runs produced no guest result in the overcommit cells.
+
 
 ## Repository layout
 
 ```text
 src/            sched_ext policy and userspace loader
 experiments/    guest image, runner, trace harness, and summaries
-results/        curated Raspberry Pi measurements and expected ranges
-figures/        rendered SVG figures and local render script
+results/        curated Raspberry Pi measurements and expected ordering
+figures/        local figure render script; SVGs live in docs/figures
 docs/           design, evaluation, related work, and artifact guide
+docs/figures/   rendered SVG figures
 tests/          link, build/load, and public-tree checks
 ```
 
@@ -83,12 +88,14 @@ The runner selects a guest mode through `GUEST_MODE`:
 
 ```bash
 sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
-  ./experiments/run-cell.sh scx 4x results/measured/2026-12-09-rpi4/shared-2vcpu/run
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/shared-2vcpu
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-r1
+python3 experiments/summarize.py --table /tmp/scx-virt/shared-2vcpu
 ```
 
-For the full matrix, use the environment profiles under
-`experiments/configs/` and [`experiments/reproduce.sh`](experiments/reproduce.sh).
+For the committed matrix, use the environment profiles under
+`experiments/configs/` and the per-cell commands in
+[`docs/artifact-guide.md`](docs/artifact-guide.md). `reproduce.sh` is a
+grouped subset, not a full ABBA reconstruction.
 
 ## Documentation
 
@@ -100,13 +107,10 @@ For the full matrix, use the environment profiles under
 
 ## Scope and limitations
 
-Measurements come from one four-core Raspberry Pi 4, one guest image, and one
-host load generator. The two-vCPU shared and four-vCPU overcommit cells show
-the wakeup-credit and directed-yield gains. The two-VM cell keeps both guests
-running but gives up host capacity. FIFO does not complete the spinlock cells.
-The prototype does not implement admission control, multi-tenant fairness,
-dynamic topology updates, or a guarantee of simultaneous guest and host
-throughput in overcommit.
+The measured scope is one four-core Raspberry Pi 4, one guest image, and one
+host load generator. See
+[`docs/evaluation.md`](docs/evaluation.md#7-limitations) for the complete
+limitations and non-production scope.
 
 ## Citation and license
 

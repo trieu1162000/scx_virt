@@ -31,14 +31,15 @@ policies most relevant here are:
   example of the upstream code/documentation style.
 - [`scx_simple`](https://github.com/sched-ext/scx-c-examples/tree/main/scheds/c):
   the minimal C example: one shared DSQ and weighted vtime. It has no vCPU
-  class and is used here as the generic sched_ext baseline.
+  class; the committed Raspberry Pi matrix does not include it.
 
-`scx_layered` is the strongest drop-in baseline in this study because it can
-match QEMU's `CPU n/KVM` comm and reserve CPUs. It remains a layer policy:
-membership is by name, CPU allocation can grow and shrink, and the open host
-layer may still use reserved CPUs when they appear idle. `scx_virt` instead
-consumes an explicit vCPU→pCPU map and steers fully-affine host tasks away from
-the reserved set.
+The evaluated `scx_layered` configuration is a functional baseline: it can
+match QEMU's `CPU n/KVM` comm and reserve CPUs, but it remains a layer policy.
+Membership is by name, CPU allocation can grow and shrink, and the open host
+layer may use reserved CPUs when they appear idle. `scx_virt` instead keeps
+host tasks and vCPUs in one shared vtime DSQ and adds KVM-detected wakeup
+credit and a boost queue. It does not consume a vCPU→pCPU map or steer host
+tasks away from the vCPU pCPUs; the harness owns pinning.
 
 ## 2. vCPU-aware and paravirtual scheduling
 
@@ -71,13 +72,15 @@ driver and a VMM device, and is not upstream.
 
 **IBM preferred CPUs / steal governor** is a guest-side, reactive mechanism:
 the guest observes steal time and shrinks a preferred-CPU mask, and wakeup,
-tick, and load balance avoid non-preferred CPUs. It is upstream and documented
-in `Documentation/scheduler/sched-paravirt.rst`, applies to the fair class, and
-does not use sched_ext.
+tick, and load balance avoid non-preferred CPUs. It is a patch series, not
+upstream, applies to the fair class, and does not use sched_ext.
 
-**Tencent `sched/kvm`** (LWN, November 2025) is an adjacent non-sched_ext
-approach: an EEVDF vCPU debooster plus KVM IPI-aware directed yield. It targets
-vCPU jitter without guest changes. It remains an out-of-tree patch series.
+**`sched/kvm`** is the closest non-sched_ext work: an EEVDF vCPU debooster
+plus KVM IPI-aware directed yield, targeting vCPU jitter without guest
+changes. The 2025 series is an out-of-tree patch set; the 2026 revision adds
+semantics-aware directed yield for oversubscribed KVM. It overlaps the
+directed-yield part of `scx_virt`, so novelty claims should be limited to the
+open sched_ext implementation and measurement scope.
 
 ## 3. Positioning
 
@@ -89,35 +92,25 @@ vCPU jitter without guest changes. It remains an out-of-tree patch series.
 | Regime | shared and overcommitted VMs on a host-loaded machine | fully allocated host, 1:1 pinned | overcommit / latency-sensitive shared VMs | general |
 | Status | bare-metal RPi 4 prototype | talk only, no public code found | v3 in progress, not upstream | production, configurable |
 
-The defensible framing is:
+`scx_virt` sits between `scx_layered` (no vCPU signals) and `pvsched` (rich
+guest signals but a guest driver and VMM device). The Raspberry Pi matrix
+measures the two-vCPU shared cells and the two-VM overcommit cell; it is not
+an overcommit solution. See
+[`evaluation.md`](evaluation.md#7-limitations) for the measured scope and
+limitations.
 
-> `scx_virt` is a host-only sched_ext policy that turns KVM vCPU activity and
-> directed-yield hints into vtime credit. It needs no guest cooperation, VMM
-> metadata, or kernel ABI change.
 
-It sits between `scx_layered` (no vCPU signals) and `pvsched` (rich guest
-signals, but a guest driver and VMM device). The Raspberry Pi matrix shows the
-gain in the two-vCPU shared cells and the remaining gap in the two-VM
-overcommit cell; it is not an overcommit solution.
+## 4. Scope
 
-## 4. What this work does not claim
+The evaluated policy is a host-only prototype; `scx_layered` is one tuned
+configuration, not a general claim. `vcpu_sched` remains a design-level
+comparison because no public code was available. See
+[`evaluation.md`](evaluation.md#7-limitations) for scope and limitations.
 
-- It does not claim novelty over `vcpu_sched`; that work has no public code, so
-  only a design comparison is possible.
-- It does not claim that `scx_layered` is generally worse. The evaluated
-  layered configuration is one tuned point, and layered has a much larger
-  tuning space.
-- It does not claim a new kernel interface or guest cooperation. KVM load and
-  wakeup tracepoints plus `ops.yield` are existing interfaces.
-- It does not claim production readiness or multi-tenant fairness.
-- It does not claim to solve true vCPU overcommit. The two-VM cell beats the
-  upstream sched_ext baselines and the no-yield ablation but remains below
-  EEVDF and cpuset.
 
 ## 5. Future interface direction
 
-A natural extension is to consume richer per-vCPU hints while retaining the
-shared-vtime and directed-yield mechanisms. The `pvsched` policy interface is
-one possible source for guest priority and critical-section state. A
-cgroup-based classifier is the obvious portability path for VMMs other than
-QEMU.
+A next step is to consume per-vCPU hints while retaining the shared-vtime and
+directed-yield mechanisms. `pvsched` is one possible source for guest priority
+and critical-section state. A cgroup-based classifier is a portability path
+for VMMs other than QEMU.

@@ -1,8 +1,9 @@
 # experiments: runner, guest, and analysis
 
-The runner starts one guest cell, pins vCPUs, applies host load, loads the
-selected host scheduler, and records latency, throughput, vCPU wait, and host
-counter data. A `--no-thr` latency-only mode and a two-VM mode are available.
+The runner starts one or more guest cells, pins vCPUs, applies host load,
+loads the selected host scheduler, and records latency, throughput, vCPU wait,
+and host counter data. `LATPROBE_ARGS=--no-thr` selects the latency-only probe;
+`NR_VMS=2 PIN_MODE=share` selects the two-VM mode.
 
 ## Quick start
 
@@ -10,14 +11,14 @@ counter data. A `--no-thr` latency-only mode and a two-VM mode are available.
 make
 cd experiments/guest && ./build-rootfs.sh && cd ../..
 sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
-  ./experiments/run-cell.sh scx 4x results/measured/shared-2vcpu/run
-python3 experiments/summarize.py --table results/measured/shared-2vcpu
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-r1
+python3 experiments/summarize.py --table /tmp/scx-virt/shared-2vcpu
 ```
 
 ## Files
 
 ```text
-run-cell.sh          one guest cell (EEVDF, cpuset, FIFO, scx, layered, lavd)
+run-cell.sh          one or more guest cells (EEVDF, cpuset, FIFO, scx, simple, layered, lavd)
 trace-cell.sh        one cell with a three-second ftrace window
 summarize.py         medians, IQR, and rank-sum p-values
 analyze-trace.py     per-pCPU occupancy from trace.txt
@@ -45,8 +46,8 @@ guest/               Alpine rootfs, init.sh, latprobe, spinlock, QMP helper
 ## Output
 
 Each run directory contains `vcpu_tids.txt`, `affinity.txt`, `guest.log`,
-`monitor.csv`, `host-bench.txt`, and `scx.log`. The `scx.log` loader prints
-per-program BPF call counts and average runtime when
+`monitor.csv`, and `host-bench.txt`; sched_ext runs also write `scx.log`. The
+loader prints per-program BPF call counts and average runtime when
 `kernel.bpf_stats_enabled=1`.
 
 ## Trace capture

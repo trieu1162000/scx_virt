@@ -10,7 +10,6 @@ curated measurement set.
 - `clang`, `bpftool`, `libbpf`, `pkg-config`, `qemu-system-aarch64` on the
   Raspberry Pi 4 host.
 - Root access for QEMU, sched_ext, and ftrace.
-- `pdflatex`, `pdftocairo`, and `pdftoppm` for figure regeneration.
 
 Check the host:
 
@@ -58,7 +57,7 @@ The guest rootfs includes `latprobe`, `spinlock`, Redis, and `taskset`.
 ```bash
 sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 \
   HOG_CPU=0-3 HOGS=4 \
-  ./experiments/run-cell.sh scx 4x results/measured/2026-12-09-rpi4/shared-2vcpu/run
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-r1
 ```
 
 For two VMs:
@@ -66,7 +65,7 @@ For two VMs:
 ```bash
 sudo GUEST_MODE=spinlock SMP=3 NR_VMS=2 VCPU_PCPUS=2 PIN_MODE=share \
   HOG_CPU=0-3 HOGS=4 \
-  ./experiments/run-cell.sh scx 4x results/measured/2026-12-09-rpi4/overcommit-2vm-spinlock/run
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/overcommit-2vm-spinlock/scx-r1
 ```
 
 Each run writes:
@@ -77,7 +76,7 @@ affinity.txt    pinning evidence
 guest.log       serial console
 monitor.csv     sampled schedstat wait/run
 host-bench.txt  optional host counter
-scx.log         loader output and BPF runtime counters
+scx.log         sched_ext loader output and BPF runtime counters
 ```
 
 ## 5. Profiles and traces
@@ -114,11 +113,11 @@ under `results/measured/2026-12-09-rpi4/`.
 | `scx_virt failed to attach` | sched_ext disabled or verifier error | inspect `dmesg` and `scx.log` |
 | guest does not boot | no KVM, missing image, or invalid `SMP` | check `/dev/kvm` and `guest.log` |
 | trace is empty | tracing not mounted or no permission | run as root and check `/sys/kernel/tracing` |
-| FIFO spinlock cell does not finish | measured RT starvation | keep the timeout as a negative result |
+| FIFO spinlock cell does not finish | no guest result; serial-console stop point not isolated | retain as `no-guest-result`; do not call it a successful sample |
 
 ## 8. Scope
 
-The evaluated host is a four-core Raspberry Pi 4. The two-vCPU shared cell
-and four-vCPU overcommit cell show the intended wakeup-credit behavior. The
-two-VM cell keeps both guests running but does not match EEVDF host capacity.
-The artifact does not claim production readiness or multi-tenant fairness.
+The measured scope is one four-core Raspberry Pi 4 with one guest image and
+one host load generator. See
+[`evaluation.md`](evaluation.md#7-limitations) for the canonical limitations;
+this guide does not restate them.
