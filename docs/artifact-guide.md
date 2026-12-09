@@ -31,8 +31,9 @@ python3 tests/check-public.py
 ```
 
 `make` generates `build/scx_virt.skel.h` from the running kernel BTF and links
-`build/scx_virt`. The loader attaches the two KVM hooks before the struct_ops
-map.
+`build/scx_virt`. It selects the 6.12 sched_ext compatibility shim when the
+generated BTF lacks the current dsq kfuncs; `LEGACY=1` and `LEGACY=0` force
+the choice. The loader attaches the two KVM hooks before the struct_ops map.
 
 ## 3. Guest image
 

@@ -82,6 +82,10 @@ make          # builds build/scx_virt
 make check    # shell, Python, link, and public-tree checks
 ```
 
+The build detects whether the generated BTF uses the pre-6.13 sched_ext
+kfunc names and defines `SCX_LEGACY_612` automatically. `LEGACY=1` or
+`LEGACY=0` overrides detection for a known BTF.
+
 Loading the scheduler and running the VM require root. See
 [`docs/artifact-guide.md`](docs/artifact-guide.md).
 
