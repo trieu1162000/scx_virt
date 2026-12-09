@@ -74,6 +74,10 @@ install-hooks:
 	@echo "installed .githooks/commit-msg"
 
 figures:
+	@test -f figures/fig_problem.tex || { \
+		echo "figure sources are local-only; rendered SVGs are in docs/figures" >&2; \
+		exit 1; \
+	}
 	./figures/render.sh
 
 # These targets need root, sched_ext, and KVM. The scripts check privileges.
