@@ -1,4 +1,4 @@
-trace=runs/w4-lavd/trace.txt span_ms=3008.4
+cell=trace-3s/lavd span_ms=3008.4
 cpu0: switches=439 vcpu=64.2% host_hog=35.7% idle=0.0% other=0.1%
 cpu1: switches=370 vcpu=58.8% host_hog=41.2% idle=0.0% other=0.0%
 cpu2: switches=465 vcpu=0.0% host_hog=99.9% idle=0.0% other=0.1%

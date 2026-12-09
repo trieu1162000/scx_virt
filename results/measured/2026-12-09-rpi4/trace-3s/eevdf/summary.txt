@@ -1,4 +1,4 @@
-trace=runs/w4-eevdf/trace.txt span_ms=3003.4
+cell=trace-3s/eevdf span_ms=3003.4
 cpu0: switches=456 vcpu=87.7% host_hog=12.1% idle=0.0% other=0.2%
 cpu1: switches=386 vcpu=71.0% host_hog=29.0% idle=0.0% other=0.0%
 cpu2: switches=765 vcpu=0.0% host_hog=100.0% idle=0.0% other=0.0%
