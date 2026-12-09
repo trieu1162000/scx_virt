@@ -198,9 +198,6 @@ average runtime for the KVM hooks and scheduler callbacks.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.
-- **Prototype scope**: no dynamic topology updates, admission control, or
-  production hardening.
-
 See [`evaluation.md`](evaluation.md#7-limitations) for the measured cost and
 scope boundaries.
 
