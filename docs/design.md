@@ -24,8 +24,9 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
 
 The policy does not reserve pCPUs; pinning belongs to the harness. The C3a
 and C3b runs test overcommit (`m > k`) and keep both guests bootable. The
-directed-yield path closes the gap to the upstream sched_ext baselines, while
-EEVDF and cpuset retain a throughput advantage in the two-VM cell.
+directed-yield path closes the guest-throughput gap to EEVDF, cpuset, and the
+upstream sched_ext baselines in the two-VM cell, while host capacity remains
+below EEVDF and cpuset.
 
 ## 3. Design goals and non-goals
 
@@ -47,8 +48,8 @@ Non-goals:
 - Multi-VM fairness or admission control.
 - Production deployment, dynamic topology updates, or hotplug beyond the
   sched_ext handshake.
-- Guaranteeing EEVDF-beating throughput in `m > k`; the two-VM cell remains
-  below EEVDF and cpuset.
+- Guaranteeing both guest and host throughput in `m > k`; the two-VM cell
+  beats EEVDF on guest spin throughput but not on host capacity.
 
 ## 4. Mechanism
 
@@ -206,10 +207,10 @@ average runtime for the KVM hooks and scheduler callbacks. The
   `paravirt_spinlocks=off`, the full policy produced 0.80 M donations and
   4.19 M iterations.
 - **Multi-VM gap**: with two three-vCPU guests on two pCPUs, `scx_virt`
-  completes all runs and detects all six vCPUs. It beats `scx_layered`,
-  `scx_lavd`, and `--no-yield`, but EEVDF and cpuset still deliver higher
-  spinlock throughput. The four-core host does not have enough spare capacity
-  for the directed-yield path to close that gap.
+  completes all runs and detects all six vCPUs. It reaches 3.77e6 spin
+  iterations, above EEVDF, cpuset, `scx_layered`, `scx_lavd`, and
+  `--no-yield`. Its host counter remains below EEVDF and cpuset, so the
+  four-core host still lacks spare capacity for both objectives.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
   resolve the conflict.

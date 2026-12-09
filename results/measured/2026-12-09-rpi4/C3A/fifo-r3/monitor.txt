@@ -1,5 +1,5 @@
 vCPU monitor summary
-tid=47059 migrations=0 max_wait_interval_ns=2228481
-tid=47060 migrations=0 max_wait_interval_ns=2202667
-tid=47061 migrations=0 max_wait_interval_ns=0
-tid=47062 migrations=0 max_wait_interval_ns=0
+tid=6897 migrations=0 max_wait_interval_ns=5003149
+tid=6898 migrations=0 max_wait_interval_ns=2184407
+tid=6899 migrations=0 max_wait_interval_ns=0
+tid=6900 migrations=0 max_wait_interval_ns=0

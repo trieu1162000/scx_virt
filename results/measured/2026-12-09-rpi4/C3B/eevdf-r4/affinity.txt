@@ -1,18 +1,18 @@
-pid 8847's current affinity list: 0-3
-pid 8847's new affinity list: 0,1
+pid 8331's current affinity list: 0-3
+pid 8331's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8848's current affinity list: 0-3
-pid 8848's new affinity list: 0,1
+pid 8332's current affinity list: 0-3
+pid 8332's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8849's current affinity list: 0-3
-pid 8849's new affinity list: 0,1
+pid 8333's current affinity list: 0-3
+pid 8333's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8874's current affinity list: 0-3
-pid 8874's new affinity list: 0,1
+pid 8358's current affinity list: 0-3
+pid 8358's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8875's current affinity list: 0-3
-pid 8875's new affinity list: 0,1
+pid 8359's current affinity list: 0-3
+pid 8359's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8876's current affinity list: 0-3
-pid 8876's new affinity list: 0,1
+pid 8360's current affinity list: 0-3
+pid 8360's new affinity list: 0,1
 Cpus_allowed_list:	0-1

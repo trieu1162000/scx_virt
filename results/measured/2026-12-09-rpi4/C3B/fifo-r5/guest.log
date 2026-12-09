@@ -57,48 +57,48 @@
 [    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xc743ce346, max_idle_ns: 440795203123 ns
 [    0.000000] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
 [    0.000079] arm-pv: using stolen time PV
-[    0.000451] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
-[    0.000564] Console: colour dummy device 80x25
-[    0.000674] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
-[    0.000682] pid_max: default: 32768 minimum: 301
-[    0.000811] LSM: initializing lsm=lockdown,capability,landlock
-[    0.001198] landlock: Up and running.
-[    0.001313] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.001325] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.005634] rcu: Hierarchical SRCU implementation.
-[    0.005642] rcu: 	Max phase no-delay instances is 400.
-[    0.005825] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
-[    0.006268] EFI services will not be available.
-[    0.006621] smp: Bringing up secondary CPUs ...
-[    0.010583] Detected PIPT I-cache on CPU1
-[    0.010772] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
-[    0.015293] Detected PIPT I-cache on CPU2
-[    0.015477] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
-[    0.015770] smp: Brought up 1 node, 3 CPUs
-[    0.015779] SMP: Total of 3 processors activated.
-[    0.015781] CPU: All CPU(s) started at EL1
-[    0.015793] CPU features: detected: 32-bit EL0 Support
-[    0.015794] CPU features: detected: 32-bit EL1 Support
-[    0.015798] CPU features: detected: CRC32 instructions
-[    0.015888] alternatives: applying system-wide alternatives
-[    0.016573] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
-[    0.017283] devtmpfs: initialized
-[    0.020161] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
-[    0.020266] 24288 pages in range for non-PLT usage
-[    0.020269] 515808 pages in range for PLT usage
-[    0.020405] pinctrl core: initialized pinctrl subsystem
-[    0.020549] DMI not present or invalid.
-[    0.023729] NET: Registered PF_NETLINK/PF_ROUTE protocol family
-[    0.025104] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
-[    0.025187] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
-[    0.025256] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
-[    0.025301] audit: initializing netlink subsys (disabled)
-[    0.025695] audit: type=2000 audit(0.022:1): state=initialized audit_enabled=0 res=1
-[    0.025922] thermal_sys: Registered thermal governor 'step_wise'
-[    0.026047] cpuidle: using governor ladder
-[    0.026092] cpuidle: using governor menu
-[    0.026161] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
-[    0.026289] ASID allocator initialised with 65536 entries
-[    0.026454] Serial: AMBA PL011 UART driver
-[    0.030278] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
-[    0.030377] printk: legacy console [ttyAMA0] enabled
+[    0.000454] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.000571] Console: colour dummy device 80x25
+[    0.000686] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
+[    0.000694] pid_max: default: 32768 minimum: 301
+[    0.000826] LSM: initializing lsm=lockdown,capability,landlock
+[    0.001212] landlock: Up and running.
+[    0.001318] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.001331] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.005624] rcu: Hierarchical SRCU implementation.
+[    0.005633] rcu: 	Max phase no-delay instances is 400.
+[    0.005818] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.006271] EFI services will not be available.
+[    0.006675] smp: Bringing up secondary CPUs ...
+[    0.010660] Detected PIPT I-cache on CPU1
+[    0.010859] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
+[    0.015479] Detected PIPT I-cache on CPU2
+[    0.015667] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
+[    0.015967] smp: Brought up 1 node, 3 CPUs
+[    0.015976] SMP: Total of 3 processors activated.
+[    0.015978] CPU: All CPU(s) started at EL1
+[    0.015990] CPU features: detected: 32-bit EL0 Support
+[    0.015991] CPU features: detected: 32-bit EL1 Support
+[    0.015996] CPU features: detected: CRC32 instructions
+[    0.016100] alternatives: applying system-wide alternatives
+[    0.016810] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
+[    0.017538] devtmpfs: initialized
+[    0.020477] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.020578] 24288 pages in range for non-PLT usage
+[    0.020581] 515808 pages in range for PLT usage
+[    0.020723] pinctrl core: initialized pinctrl subsystem
+[    0.020913] DMI not present or invalid.
+[    0.024035] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.025401] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    0.025485] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.025548] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.025596] audit: initializing netlink subsys (disabled)
+[    0.025982] audit: type=2000 audit(0.023:1): state=initialized audit_enabled=0 res=1
+[    0.026211] thermal_sys: Registered thermal governor 'step_wise'
+[    0.026334] cpuidle: using governor ladder
+[    0.026365] cpuidle: using governor menu
+[    0.026431] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.026550] ASID allocator initialised with 65536 entries
+[    0.026756] Serial: AMBA PL011 UART driver
+[    0.030662] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
+[    0.030768] printk: legacy console [ttyAMA0] enabled

@@ -55,139 +55,138 @@
 [    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
 [    0.000000] arch_timer: cp15 timer(s) running at 54.00MHz (virt).
 [    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xc743ce346, max_idle_ns: 440795203123 ns
-[    0.000001] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
-[    0.000152] arm-pv: using stolen time PV
-[    0.001005] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
-[    0.001256] Console: colour dummy device 80x25
-[    0.001483] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
-[    0.001500] pid_max: default: 32768 minimum: 301
-[    0.001808] LSM: initializing lsm=lockdown,capability,landlock
-[    0.002650] landlock: Up and running.
-[    0.002866] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.002889] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.010112] rcu: Hierarchical SRCU implementation.
-[    0.010124] rcu: 	Max phase no-delay instances is 400.
-[    0.010482] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
-[    0.011505] EFI services will not be available.
-[    0.012076] smp: Bringing up secondary CPUs ...
-[    0.020928] Detected PIPT I-cache on CPU1
-[    0.021276] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
-[    0.031180] Detected PIPT I-cache on CPU2
-[    0.031529] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
-[    0.032077] smp: Brought up 1 node, 3 CPUs
-[    0.032096] SMP: Total of 3 processors activated.
-[    0.032101] CPU: All CPU(s) started at EL1
-[    0.032118] CPU features: detected: 32-bit EL0 Support
-[    0.032121] CPU features: detected: 32-bit EL1 Support
-[    0.032129] CPU features: detected: CRC32 instructions
-[    0.032321] alternatives: applying system-wide alternatives
-[    0.033696] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
-[    0.034861] devtmpfs: initialized
-[    0.040902] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
-[    0.041023] 24288 pages in range for non-PLT usage
-[    0.041028] 515808 pages in range for PLT usage
-[    0.041279] pinctrl core: initialized pinctrl subsystem
-[    0.041559] DMI not present or invalid.
-[    0.046714] NET: Registered PF_NETLINK/PF_ROUTE protocol family
-[    0.049101] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
-[    0.049239] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
-[    0.049352] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
-[    0.049425] audit: initializing netlink subsys (disabled)
-[    0.050081] audit: type=2000 audit(0.045:1): state=initialized audit_enabled=0 res=1
-[    0.050488] thermal_sys: Registered thermal governor 'step_wise'
-[    0.050767] cpuidle: using governor ladder
-[    0.050877] cpuidle: using governor menu
-[    0.051041] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
-[    0.051337] ASID allocator initialised with 65536 entries
-[    0.051722] Serial: AMBA PL011 UART driver
-[    0.060906] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
-[    0.061111] printk: legacy console [ttyAMA0] enabled
-[    0.612912] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
-[    0.617552] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
-[    0.622038] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
-[    0.626755] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
-[    0.631216] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
-[    0.636022] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
-[    0.640452] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
-[    0.645253] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
-[    1.090041] ACPI: Interpreter disabled.
-[    1.092875] iommu: Default domain type: Translated
-[    1.096290] iommu: DMA domain TLB invalidation policy: lazy mode
-[    1.464008] clocksource: Switched to clocksource arch_sys_counter
-[    1.470898] VFS: Disk quotas dquot_6.6.0
-[    1.518015] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
-[    1.566060] pnp: PnP ACPI: disabled
-[    2.154893] NET: Registered PF_INET protocol family
-[    2.160055] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
-[    2.211609] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
-[    2.217685] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
-[    2.223132] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
-[    2.228669] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
-[    2.233690] TCP: Hash tables configured (established 8192 bind 8192)
-[    2.238428] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
-[    2.243626] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
-[    2.248250] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
-[    2.253441] NET: Registered PF_UNIX/PF_LOCAL protocol family
-[    2.257444] NET: Registered PF_XDP protocol family
-[    2.260816] PCI: CLS 0 bytes, default 64
-[    2.320238] Unpacking initramfs...
-[    2.396072] kvm [1]: HYP mode not available
-[    2.400416] Initialise system trusted keyrings
-[    2.439937] workingset: timestamp_bits=44 max_order=18 bucket_order=0
-[    3.225550] Key type asymmetric registered
-[    3.330121] Asymmetric key parser 'x509' registered
-[    3.479177] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 249)
-[    3.692478] Freeing initrd memory: 9304K
-[    3.710170] io scheduler mq-deadline registered
-[    3.718147] io scheduler kyber registered
-[    3.740569] io scheduler bfq registered
-[    3.829961] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
-[    3.859213] pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
-[    3.869540] pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
-[    3.875841] pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
-[    3.882021] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
-[    3.887970] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
-[    3.894861] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
-[    3.900376] pci_bus 0000:00: root bus resource [bus 00-ff]
-[    3.904231] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
-[    3.908982] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
-[    3.914069] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
-[    3.919562] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
-[    3.927305] pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
-[    3.933655] pci 0000:00:01.0: BAR 0 [io  0x0000-0x001f]
-[    3.937624] pci 0000:00:01.0: BAR 1 [mem 0x00000000-0x00000fff]
-[    3.942352] pci 0000:00:01.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
-[    3.947434] pci 0000:00:01.0: ROM [mem 0x00000000-0x0003ffff pref]
-[    3.955226] pci 0000:00:01.0: ROM [mem 0x10000000-0x1003ffff pref]: assigned
-[    3.960348] pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]: assigned
-[    3.966336] pci 0000:00:01.0: BAR 1 [mem 0x10040000-0x10040fff]: assigned
-[    3.971174] pci 0000:00:01.0: BAR 0 [io  0x1000-0x101f]: assigned
-[    3.975505] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
-[    3.979602] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
-[    3.984213] pci_bus 0000:00: resource 6 [mem 0x8000000000-0xffffffffff]
-[    3.991372] virtio-pci 0000:00:01.0: enabling device (0000 -> 0003)
-[    4.079325] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
-[    4.153124] hv_vmbus: registering driver hyperv_keyboard
-[    4.158850] rtc-pl031 9010000.pl031: registered as rtc0
-[    4.162632] rtc-pl031 9010000.pl031: setting system clock to 2026-12-08T21:00:48 UTC (1796763648)
-[    4.169976] NET: Registered PF_INET6 protocol family
-[    4.424435] Segment Routing with IPv6
-[    4.427134] In-situ OAM (IOAM) with IPv6
-[    4.591336] registered taskstats version 1
-[    4.600645] Loading compiled-in X.509 certificates
-[    5.339823] hrtimer: interrupt took 751969129 ns
-[    5.929419] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: 87fa969a47f3e2a6aa35859eb932a17c95abcd82'
-[    6.043795] Demotion targets for Node 0: null
-[    6.073836] Key type .fscrypt registered
-[    6.076676] Key type fscrypt-provisioning registered
-[    6.105428] clk: Disabling unused clocks
-[    6.112617] PM: genpd: Disabling unused power domains
-[    6.118285] Freeing unused kernel memory: 1920K
-[    6.121835] Run /init as init process
+[    0.000000] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
+[    0.000081] arm-pv: using stolen time PV
+[    0.000468] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.000587] Console: colour dummy device 80x25
+[    0.000702] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
+[    0.000710] pid_max: default: 32768 minimum: 301
+[    0.000844] LSM: initializing lsm=lockdown,capability,landlock
+[    0.001228] landlock: Up and running.
+[    0.001338] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.001352] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.005463] rcu: Hierarchical SRCU implementation.
+[    0.005472] rcu: 	Max phase no-delay instances is 400.
+[    0.005656] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.006083] EFI services will not be available.
+[    0.006394] smp: Bringing up secondary CPUs ...
+[    0.010316] Detected PIPT I-cache on CPU1
+[    0.010503] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
+[    0.015187] Detected PIPT I-cache on CPU2
+[    0.015404] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
+[    0.015904] smp: Brought up 1 node, 3 CPUs
+[    0.015922] SMP: Total of 3 processors activated.
+[    0.015924] CPU: All CPU(s) started at EL1
+[    0.015938] CPU features: detected: 32-bit EL0 Support
+[    0.015940] CPU features: detected: 32-bit EL1 Support
+[    0.015945] CPU features: detected: CRC32 instructions
+[    0.016077] alternatives: applying system-wide alternatives
+[    0.016968] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
+[    0.017732] devtmpfs: initialized
+[    0.020984] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.021096] 24288 pages in range for non-PLT usage
+[    0.021099] 515808 pages in range for PLT usage
+[    0.021225] pinctrl core: initialized pinctrl subsystem
+[    0.021365] DMI not present or invalid.
+[    0.024543] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.026143] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    0.026232] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.026303] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.027402] audit: initializing netlink subsys (disabled)
+[    0.027783] audit: type=2000 audit(0.026:1): state=initialized audit_enabled=0 res=1
+[    0.028065] thermal_sys: Registered thermal governor 'step_wise'
+[    0.028153] cpuidle: using governor ladder
+[    0.028181] cpuidle: using governor menu
+[    0.028241] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.028384] ASID allocator initialised with 65536 entries
+[    0.028564] Serial: AMBA PL011 UART driver
+[    0.032480] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
+[    0.032583] printk: legacy console [ttyAMA0] enabled
+[    0.659470] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.661199] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.662733] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.664416] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.665935] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.667616] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.669280] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.670990] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.787821] ACPI: Interpreter disabled.
+[    0.788984] iommu: Default domain type: Translated
+[    0.790185] iommu: DMA domain TLB invalidation policy: lazy mode
+[    1.283287] clocksource: Switched to clocksource arch_sys_counter
+[    1.285430] VFS: Disk quotas dquot_6.6.0
+[    1.286474] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    1.359665] pnp: PnP ACPI: disabled
+[    1.892629] NET: Registered PF_INET protocol family
+[    1.894985] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.936864] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    1.971637] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.973878] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    2.012503] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    2.014553] TCP: Hash tables configured (established 8192 bind 8192)
+[    2.312816] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    2.314831] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    2.413437] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    2.435642] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    2.437193] NET: Registered PF_XDP protocol family
+[    2.438411] PCI: CLS 0 bytes, default 64
+[    2.479413] Unpacking initramfs...
+[    2.481227] kvm [1]: HYP mode not available
+[    2.482835] Initialise system trusted keyrings
+[    2.757932] Freeing initrd memory: 9304K
+[    2.871521] workingset: timestamp_bits=44 max_order=18 bucket_order=0
+[    3.354489] Key type asymmetric registered
+[    3.371774] Asymmetric key parser 'x509' registered
+[    3.373207] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 249)
+[    3.487210] io scheduler mq-deadline registered
+[    3.488518] io scheduler kyber registered
+[    3.489640] io scheduler bfq registered
+[    3.615931] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    3.618023] pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    3.620413] pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    3.622675] pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    3.625047] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    3.627289] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    3.629778] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    3.631654] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    3.633077] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    3.634715] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    3.636553] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    3.638496] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
+[    3.641381] pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    3.643679] pci 0000:00:01.0: BAR 0 [io  0x0000-0x001f]
+[    3.645079] pci 0000:00:01.0: BAR 1 [mem 0x00000000-0x00000fff]
+[    3.646801] pci 0000:00:01.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    3.648698] pci 0000:00:01.0: ROM [mem 0x00000000-0x0003ffff pref]
+[    3.651515] pci 0000:00:01.0: ROM [mem 0x10000000-0x1003ffff pref]: assigned
+[    3.653361] pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]: assigned
+[    3.655536] pci 0000:00:01.0: BAR 1 [mem 0x10040000-0x10040fff]: assigned
+[    3.657321] pci 0000:00:01.0: BAR 0 [io  0x1000-0x101f]: assigned
+[    3.658923] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+[    3.660464] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
+[    3.662062] pci_bus 0000:00: resource 6 [mem 0x8000000000-0xffffffffff]
+[    3.664844] virtio-pci 0000:00:01.0: enabling device (0000 -> 0003)
+[    3.690905] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    3.719660] hv_vmbus: registering driver hyperv_keyboard
+[    3.722021] rtc-pl031 9010000.pl031: registered as rtc0
+[    3.723559] rtc-pl031 9010000.pl031: setting system clock to 2026-12-09T14:13:13 UTC (1796825593)
+[    3.726406] NET: Registered PF_INET6 protocol family
+[    3.728677] Segment Routing with IPv6
+[    3.729697] In-situ OAM (IOAM) with IPv6
+[    3.774319] registered taskstats version 1
+[    3.780669] Loading compiled-in X.509 certificates
+[    3.818067] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: 87fa969a47f3e2a6aa35859eb932a17c95abcd82'
+[    3.825461] Demotion targets for Node 0: null
+[    3.826957] Key type .fscrypt registered
+[    3.828101] Key type fscrypt-provisioning registered
+[    3.996734] clk: Disabling unused clocks
+[    3.997901] PM: genpd: Disabling unused power domains
+[    4.000735] Freeing unused kernel memory: 1920K
+[    4.002096] Run /init as init process
 guest-spinlock start cpus=3
-SPIN iterations=1137776 cpus=6 seconds=10
+SPIN iterations=1160226 cpus=6 seconds=10
 SPINLOCK_DONE
-[   18.515914] reboot: Power down
+[   16.315451] reboot: Power down
 [    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd083]
 [    0.000000] Linux version 6.12.115-0-virt (buildozer@build-3-22-aarch64) (cc (Alpine 14.2.0) 14.2.0, GNU ld (GNU Binutils) 2.44) #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06
 [    0.000000] random: crng init done
@@ -245,135 +244,136 @@ SPINLOCK_DONE
 [    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
 [    0.000000] arch_timer: cp15 timer(s) running at 54.00MHz (virt).
 [    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xc743ce346, max_idle_ns: 440795203123 ns
-[    0.000001] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
-[    0.000152] arm-pv: using stolen time PV
-[    0.001102] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
-[    0.001371] Console: colour dummy device 80x25
-[    0.001608] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
-[    0.001625] pid_max: default: 32768 minimum: 301
-[    0.001942] LSM: initializing lsm=lockdown,capability,landlock
-[    0.002808] landlock: Up and running.
-[    0.003029] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.003054] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
-[    0.010945] rcu: Hierarchical SRCU implementation.
-[    0.010959] rcu: 	Max phase no-delay instances is 400.
-[    0.011388] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
-[    0.012449] EFI services will not be available.
-[    0.013178] smp: Bringing up secondary CPUs ...
-[    0.376959] Detected PIPT I-cache on CPU1
-[    0.377343] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
-[    0.397546] Detected PIPT I-cache on CPU2
-[    0.397908] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
-[    0.440903] smp: Brought up 1 node, 3 CPUs
-[    0.440926] SMP: Total of 3 processors activated.
-[    0.440930] CPU: All CPU(s) started at EL1
-[    0.440948] CPU features: detected: 32-bit EL0 Support
-[    0.440951] CPU features: detected: 32-bit EL1 Support
-[    0.440959] CPU features: detected: CRC32 instructions
-[    0.681190] alternatives: applying system-wide alternatives
-[    0.851501] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
-[    0.953195] devtmpfs: initialized
-[    1.249080] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
-[    1.249194] 24288 pages in range for non-PLT usage
-[    1.249199] 515808 pages in range for PLT usage
-[    1.249396] pinctrl core: initialized pinctrl subsystem
-[    1.249655] DMI not present or invalid.
-[    1.412795] NET: Registered PF_NETLINK/PF_ROUTE protocol family
-[    1.422517] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
-[    1.422646] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
-[    1.422756] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
-[    1.422825] audit: initializing netlink subsys (disabled)
-[    1.424821] audit: type=2000 audit(0.288:1): state=initialized audit_enabled=0 res=1
-[    1.425208] thermal_sys: Registered thermal governor 'step_wise'
-[    1.448690] cpuidle: using governor ladder
-[    1.448926] cpuidle: using governor menu
-[    1.449056] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
-[    1.476719] ASID allocator initialised with 65536 entries
-[    1.477081] Serial: AMBA PL011 UART driver
-[    1.498440] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
-[    1.498654] printk: legacy console [ttyAMA0] enabled
-[    2.150050] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
-[    2.154533] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
-[    2.158492] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
-[    2.162647] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
-[    2.166477] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
-[    2.170868] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
-[    2.174722] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
-[    2.179056] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
-[    2.299466] ACPI: Interpreter disabled.
-[    2.418482] iommu: Default domain type: Translated
-[    2.421751] iommu: DMA domain TLB invalidation policy: lazy mode
-[    3.061086] clocksource: Switched to clocksource arch_sys_counter
-[    3.122532] VFS: Disk quotas dquot_6.6.0
-[    3.277694] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
-[    3.290979] pnp: PnP ACPI: disabled
-[    3.980043] NET: Registered PF_INET protocol family
-[    3.983797] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
-[    4.041030] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
-[    4.047084] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
-[    4.052451] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
-[    4.057841] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
-[    4.062921] TCP: Hash tables configured (established 8192 bind 8192)
-[    4.067761] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
-[    4.072968] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
-[    4.077583] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
-[    4.082782] NET: Registered PF_UNIX/PF_LOCAL protocol family
-[    4.086812] NET: Registered PF_XDP protocol family
-[    4.090157] PCI: CLS 0 bytes, default 64
-[    4.094864] Unpacking initramfs...
-[    4.141908] kvm [1]: HYP mode not available
-[    4.162632] Initialise system trusted keyrings
-[    4.233477] workingset: timestamp_bits=44 max_order=18 bucket_order=0
-[    4.315324] Key type asymmetric registered
-[    4.322180] Asymmetric key parser 'x509' registered
-[    4.325890] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 249)
-[    4.384963] io scheduler mq-deadline registered
-[    4.388118] io scheduler kyber registered
-[    4.760263] io scheduler bfq registered
-[    5.056305] Freeing initrd memory: 9304K
-[    5.277711] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
-[    5.286896] pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
-[    5.297099] pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
-[    5.303670] pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
-[    5.309540] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
-[    5.314999] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
-[    5.321480] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
-[    5.326113] pci_bus 0000:00: root bus resource [bus 00-ff]
-[    5.329773] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
-[    5.333871] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
-[    5.338445] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
-[    5.343334] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
-[    5.350443] pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
-[    5.356130] pci 0000:00:01.0: BAR 0 [io  0x0000-0x001f]
-[    5.359804] pci 0000:00:01.0: BAR 1 [mem 0x00000000-0x00000fff]
-[    5.364280] pci 0000:00:01.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
-[    5.369034] pci 0000:00:01.0: ROM [mem 0x00000000-0x0003ffff pref]
-[    5.375986] pci 0000:00:01.0: ROM [mem 0x10000000-0x1003ffff pref]: assigned
-[    5.380760] pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]: assigned
-[    5.386300] pci 0000:00:01.0: BAR 1 [mem 0x10040000-0x10040fff]: assigned
-[    5.390796] pci 0000:00:01.0: BAR 0 [io  0x1000-0x101f]: assigned
-[    5.395004] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
-[    5.398747] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
-[    5.402884] pci_bus 0000:00: resource 6 [mem 0x8000000000-0xffffffffff]
-[    5.409490] virtio-pci 0000:00:01.0: enabling device (0000 -> 0003)
-[    5.432523] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
-[    5.502026] hv_vmbus: registering driver hyperv_keyboard
-[    5.643568] rtc-pl031 9010000.pl031: registered as rtc0
-[    5.647267] rtc-pl031 9010000.pl031: setting system clock to 2026-12-08T21:00:50 UTC (1796763650)
-[    5.654332] NET: Registered PF_INET6 protocol family
-[    5.659469] Segment Routing with IPv6
-[    5.778160] In-situ OAM (IOAM) with IPv6
-[    5.795550] registered taskstats version 1
-[    5.798981] Loading compiled-in X.509 certificates
-[    6.012863] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: 87fa969a47f3e2a6aa35859eb932a17c95abcd82'
-[    6.128808] Demotion targets for Node 0: null
-[    6.241052] Key type .fscrypt registered
-[    6.243794] Key type fscrypt-provisioning registered
-[    6.285423] clk: Disabling unused clocks
-[    6.288124] PM: genpd: Disabling unused power domains
-[    6.318813] Freeing unused kernel memory: 1920K
-[    6.326304] Run /init as init process
+[    0.000000] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
+[    0.000084] arm-pv: using stolen time PV
+[    0.000468] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.000587] Console: colour dummy device 80x25
+[    0.000700] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=54000)
+[    0.000709] pid_max: default: 32768 minimum: 301
+[    0.000841] LSM: initializing lsm=lockdown,capability,landlock
+[    0.001278] landlock: Up and running.
+[    0.001450] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.001478] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.005922] rcu: Hierarchical SRCU implementation.
+[    0.005932] rcu: 	Max phase no-delay instances is 400.
+[    0.006142] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.006590] EFI services will not be available.
+[    0.006950] smp: Bringing up secondary CPUs ...
+[    0.013486] Detected PIPT I-cache on CPU1
+[    0.013715] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
+[    0.018266] Detected PIPT I-cache on CPU2
+[    0.018454] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
+[    0.145354] smp: Brought up 1 node, 3 CPUs
+[    0.145370] SMP: Total of 3 processors activated.
+[    0.145373] CPU: All CPU(s) started at EL1
+[    0.145388] CPU features: detected: 32-bit EL0 Support
+[    0.145390] CPU features: detected: 32-bit EL1 Support
+[    0.145397] CPU features: detected: CRC32 instructions
+[    0.334813] alternatives: applying system-wide alternatives
+[    0.633544] Memory: 975624K/1048576K available (12672K kernel code, 1956K rwdata, 7800K rodata, 1920K init, 9305K bss, 68112K reserved, 0K cma-reserved)
+[    0.705647] devtmpfs: initialized
+[    0.805552] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.805617] 24288 pages in range for non-PLT usage
+[    0.805620] 515808 pages in range for PLT usage
+[    0.805757] pinctrl core: initialized pinctrl subsystem
+[    0.805878] DMI not present or invalid.
+[    1.169476] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    1.185725] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    1.185836] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    1.185918] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    1.185967] audit: initializing netlink subsys (disabled)
+[    1.230015] thermal_sys: Registered thermal governor 'step_wise'
+[    1.237405] audit: type=2000 audit(0.199:1): state=initialized audit_enabled=0 res=1
+[    1.249401] cpuidle: using governor ladder
+[    1.249528] cpuidle: using governor menu
+[    1.249623] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    1.249838] ASID allocator initialised with 65536 entries
+[    1.250042] Serial: AMBA PL011 UART driver
+[    1.254308] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
+[    1.254395] printk: legacy console [ttyAMA0] enabled
+[    1.530381] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    1.532635] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    1.570735] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    1.572767] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    1.606705] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    1.608546] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    1.614596] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    1.616436] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    1.709017] ACPI: Interpreter disabled.
+[    1.738548] iommu: Default domain type: Translated
+[    1.739862] iommu: DMA domain TLB invalidation policy: lazy mode
+[    2.305436] clocksource: Switched to clocksource arch_sys_counter
+[    2.309102] VFS: Disk quotas dquot_6.6.0
+[    2.330439] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    2.337825] pnp: PnP ACPI: disabled
+[    2.511186] NET: Registered PF_INET protocol family
+[    2.512864] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    2.798649] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    2.801027] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    2.807197] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    2.809384] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    2.811360] TCP: Hash tables configured (established 8192 bind 8192)
+[    2.813187] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    2.815292] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    2.817070] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    2.819085] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    2.820588] NET: Registered PF_XDP protocol family
+[    2.821838] PCI: CLS 0 bytes, default 64
+[    2.823124] Unpacking initramfs...
+[    3.041580] kvm [1]: HYP mode not available
+[    3.043344] Initialise system trusted keyrings
+[    3.098628] workingset: timestamp_bits=44 max_order=18 bucket_order=0
+[    3.128620] Key type asymmetric registered
+[    3.129885] Asymmetric key parser 'x509' registered
+[    3.131326] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 249)
+[    3.133610] io scheduler mq-deadline registered
+[    3.134806] io scheduler kyber registered
+[    3.135911] io scheduler bfq registered
+[    3.207096] Freeing initrd memory: 9304K
+[    3.289853] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    3.291902] pci-host-generic 4010000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    3.294300] pci-host-generic 4010000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    3.296640] pci-host-generic 4010000000.pcie:      MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    3.298960] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    3.301144] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    3.303713] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    3.305617] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    3.307022] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    3.308634] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    3.310433] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    3.312366] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
+[    3.315139] pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    3.317508] pci 0000:00:01.0: BAR 0 [io  0x0000-0x001f]
+[    3.318900] pci 0000:00:01.0: BAR 1 [mem 0x00000000-0x00000fff]
+[    3.320592] pci 0000:00:01.0: BAR 4 [mem 0x00000000-0x00003fff 64bit pref]
+[    3.322420] pci 0000:00:01.0: ROM [mem 0x00000000-0x0003ffff pref]
+[    3.325099] pci 0000:00:01.0: ROM [mem 0x10000000-0x1003ffff pref]: assigned
+[    3.326993] pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]: assigned
+[    3.329199] pci 0000:00:01.0: BAR 1 [mem 0x10040000-0x10040fff]: assigned
+[    3.331070] pci 0000:00:01.0: BAR 0 [io  0x1000-0x101f]: assigned
+[    3.332693] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+[    3.334138] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
+[    3.335785] pci_bus 0000:00: resource 6 [mem 0x8000000000-0xffffffffff]
+[    3.338404] virtio-pci 0000:00:01.0: enabling device (0000 -> 0003)
+[    3.368969] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    3.561308] hrtimer: interrupt took 143996796 ns
+[    3.709719] hv_vmbus: registering driver hyperv_keyboard
+[    3.711770] rtc-pl031 9010000.pl031: registered as rtc0
+[    3.713160] rtc-pl031 9010000.pl031: setting system clock to 2026-12-09T14:13:13 UTC (1796825593)
+[    3.720124] NET: Registered PF_INET6 protocol family
+[    3.722524] Segment Routing with IPv6
+[    3.723576] In-situ OAM (IOAM) with IPv6
+[    3.729009] registered taskstats version 1
+[    3.730491] Loading compiled-in X.509 certificates
+[    3.800047] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: 87fa969a47f3e2a6aa35859eb932a17c95abcd82'
+[    3.807528] Demotion targets for Node 0: null
+[    3.809064] Key type .fscrypt registered
+[    3.810185] Key type fscrypt-provisioning registered
+[    3.826234] clk: Disabling unused clocks
+[    3.827421] PM: genpd: Disabling unused power domains
+[    3.830109] Freeing unused kernel memory: 1920K
+[    3.831511] Run /init as init process
 guest-spinlock start cpus=3
-SPIN iterations=1085810 cpus=6 seconds=10
+SPIN iterations=1032381 cpus=6 seconds=10
 SPINLOCK_DONE
-[   18.950474] reboot: Power down
+[   15.953436] reboot: Power down

@@ -1,207 +1,46 @@
 # Evaluation
 
-## 1. Questions
+## 1. Scope and method
 
-1. Does host blindness produce a measurable guest tail-latency gap versus
-   EEVDF on this testbed?
-2. Do generic and tuned upstream sched_ext policies close that gap?
-3. What does a host-side fixed-placement and host-steering policy add, and
-   where does it fail?
-4. Does the policy survive true vCPU overcommit?
-
-## 2. Testbed
-
-| Component | Configuration |
-|---|---|
-| Host | WSL2 on Windows, AMD Ryzen 7 5800H (8C/16T), 16 logical pCPUs |
-| Host kernel | 6.18.54.1-microsoft-standard-WSL2+ (sched_ext enabled) |
-| Virtualization | nested KVM (`/dev/kvm`), QEMU 10.2.1 |
-| Guest | Alpine 6.12.115-virt, 2 vCPUs, 1 GiB RAM, initramfs |
-| vCPU placement | vCPU0 → pCPU0, vCPU1 → pCPU1, pinned after QEMU continues |
-| Guest workload | `latprobe`: 1 ms absolute wakeup on vCPU0; CPU-bound loop on vCPU1; 10 s |
-| Host load | 8 unpinned `yes` hogs allowed on all 16 pCPUs (4× cell) |
-| Repetitions | 3 at 4×; 1 at 1× and 2× |
-| Baseline sched_ext | `scx_simple`; `scx_layered` v1.1.5, commit `4df025e` |
-
-The host load is controlled with `taskset` affinity (without cgroup cpusets). The `scx_layered` baseline uses one tuned configuration:
-`CommPrefix: CPU`, `Grouped` with two reserved CPUs, 500 µs slice, preempt;
-the host layer is `Open`. The configuration is in
-`experiments/gen-layered-config.py`, which computes the vCPU fraction from
-`nproc` and `VCPU_PCPUS`.
-
-`scx_simple` was built from the WSL kernel's `tools/sched_ext` tree and patched
-only for the older `dsq_vtime` API exposed by that kernel. The `scx_virt`
-policy and the loaders are built from this repository.
-
-## 3. Metrics
-
-- **Guest latency**: absolute wakeup lateness of the 1 ms periodic thread,
-  reported as p50/p99/p999 over the 10 s run.
-- **Throughput**: loop iterations completed by the vCPU1 thread in the same
-  10 s window. Values are raw iteration counts, not normalized rates.
-- **vCPU wait**: accumulated `/proc/<tid>/schedstat` runqueue wait for each
-  vCPU host thread over the run, sampled every 10 ms.
-- **Trace occupancy**: share of `sched_switch` time on a pCPU by task class
-  (`CPU n/KVM`, `yes`, idle, other) during a 3 s trace window.
-
-## 4. Main result (4×, median of 3)
-
-| Policy | p50 (µs) | p99 (µs) | p999 (µs) | Throughput | vCPU0 wait (ms) | vCPU1 wait (ms) |
-|---|---:|---:|---:|---:|---:|---:|
-| EEVDF | 110.89 | 1821.88 | 5347.59 | 8.462e9 | 213.39 | 17.53 |
-| `scx_simple` | 106.88 | 14103.51 | 22852.69 | 8.915e9 | 378.24 | 134.06 |
-| `scx_layered` | 115.03 | 245.97 | 1276.98 | 8.689e9 | 5.96 | 53.39 |
-| **scx_virt** | **114.81** | **172.43** | **555.42** | **8.924e9** | **3.94** | 40.58 |
-
-Relative to EEVDF, the median run changes are p99 −90.5%, p999 −89.6%,
-throughput +5.5%, vCPU0 wait −98.2%. Relative to the tuned `scx_layered`
-baseline, p99 is −29.9%, p999 −56.5%, throughput +2.7%, vCPU0 wait −33.9%,
-and vCPU1 wait −24.0%. These percentages are descriptive statistics over three
-runs, not significance tests.
-
-### Per-run spread
-
-The medians hide substantial run-to-run variance. Ranges over the three 4×
-runs:
-
-| Policy | p99 range (µs) | p999 range (µs) | Throughput range | vCPU0 wait range (ms) |
-|---|---:|---:|---:|---:|
-| EEVDF | 497.81–2376.52 | 2441.14–5489.97 | 8.461–8.550e9 | 122.35–328.13 |
-| `scx_simple` | 1109.63–24231.62 | 13840.27–62364.00 | 8.820–8.956e9 | 270.10–781.12 |
-| `scx_layered` | 219.93–270.51 | 1182.82–2341.88 | 8.644–8.817e9 | 2.74–14.71 |
-| `scx_virt` | 165.89–285.35 | 541.77–22117.51 | 8.703–9.019e9 | 2.84–12.62 |
-
-One `scx_virt` run has a 22.1 ms p999 outlier. The median still uses all three
-runs; the outlier is not discarded. EEVDF's p99 spans a factor of 4.8 across
-only three runs, which is the main reason the result must be treated as
-local-only evidence.
-
-### 1× and 2× cells (single run)
-
-| Load | Policy | p50 (µs) | p99 (µs) | p999 (µs) | Throughput | vCPU0 wait (ms) |
-|---|---|---:|---:|---:|---:|---:|
-| 1× | EEVDF | 107.37 | 266.40 | 2090.88 | 9.603e9 | 52.29 |
-| 1× | scx_virt | 104.56 | 168.76 | 297.38 | 9.856e9 | 5.84 |
-| 2× | EEVDF | 62.67 | 360.02 | 2323.16 | 9.266e9 | 69.78 |
-| 2× | scx_virt | 119.74 | 224.09 | 595.19 | 9.582e9 | 3.09 |
-
-At 2×, `p50` regresses from 62.67 µs to 119.74 µs while `p99` drops from 360.02 µs to 224.09 µs.
-
-![Guest wakeup latency, vCPU wait, throughput, and load scaling](figures/results.svg)
-
-## 5. Trace evidence
-
-The 1 s placement trace shows EEVDF leaving a host `yes` hog on CPU0 for 3.5%
-of the window; vCPU0 gets 71.2%, idle 14.3%, and other 11.1%. Under `scx_virt`,
-CPU0 has 0% host-hog time and the eight hogs are assigned to CPUs 4–11. The 3 s
-steady trace confirms the placement: under `scx_virt`, hogs own CPUs 7 and
-9–14 at ~100%, while CPU0 is idle 91.1% and has 0% host-hog time. Under
-`scx_layered`, CPU0 has 26.7% vCPU and no host-hog time; its residual host load
-is spread over CPUs 2–15.
-
-These traces verify the host-placement mechanism on this testbed. Full traces are not included in the repository
-because they are large; the per-policy summaries are in
-[`results/measured/2026-12-06-final/traces/`](../results/measured/2026-12-06-final/traces/), and
-the trace harness can regenerate them.
-
-![Per-pCPU host-hog occupancy and true overcommit boundary](figures/trace.svg)
-
-## 6. Negative result: true overcommit
-
-4-vCPU guest, all vCPUs pinned to 2 pCPUs, 8 unpinned host hogs:
-
-| Policy | p99 (µs) | p999 (µs) | Throughput | vCPU0 wait (ms) | Outcome |
-|---|---:|---:|---:|---:|---|
-| EEVDF | 5956.06 | 8042.53 | 5.758e9 | 824.46 | completes |
-| `scx_virt` | — | — | — | 9683.77 | guest boot stalls; ~7M vCPU enqueues |
-| `scx_layered` | 709935.44 | 797529.10 | 4.902e9 | 8879.21 | completes but degrades badly |
-
-`scx_virt` is **not usable** in this configuration. The fixed-placement policy
-does not rotate multiple vCPUs sharing one pCPU or bound their boosted service,
-so the guest makes no forward progress. The prototype is therefore restricted
-to regimes where `m <= k`.
-
-## 7. Interpretation
-
-The data support three scoped observations:
-
-1. On this testbed, host work landing on a vCPU pCPU is associated with a large
-   guest p99 gap versus EEVDF.
-2. Generic `scx_simple` does not close the gap; a tuned `scx_layered` vCPU
-   layer narrows it substantially.
-3. Fixed vCPU placement plus host-task steering improves p99/p999 and vCPU0
-   wait over the tuned layered configuration in this cell, with throughput flat
-   or slightly higher. It does not improve vCPU1 wait and it fails true
-   overcommit.
-
-They do **not** support claims about production readiness, all workloads, other
-hosts, multi-VM fairness, or superiority over `scx_layered` in general.
-
-## 8. Threats to validity
-
-**Internal validity.** Three repetitions at 4× and one at 1×/2×; no confidence
-intervals or significance tests. Runs are not ABBA-interleaved, so treatment
-order and host noise may confound the result. EEVDF's p99 varies by 4.8× across
-three runs. One `scx_virt` p999 outlier is 22.1 ms.
-
-**External validity.** One host (WSL2 nested KVM on a Ryzen 7 5800H), one guest
-image, one synthetic workload, one VM. Results may not transfer to bare metal,
-other CPU topologies, NUMA, SMT, or real cloud workloads.
-
-**Construct validity.** Latency is measured by a 1 ms absolute timer inside the
-guest, not by an application-level frame deadline. A long stall can produce
-catch-up samples in the next periods, which can over-weight that stall; the
-22.1 ms p999 outlier in one run is an example. Throughput is a raw 10 s loop
-count. vCPU wait comes from `schedstat` sampling and may miss
-short waits. The guest has no steal-time or KVM trace split because KVM
-tracepoints emit no events under this nested setup.
-
-**Baseline fairness.** `scx_layered` is evaluated with one tuned configuration,
-not an exhaustive parameter search. `scx_simple` is a generic example, not a
-vCPU-aware baseline. Results compare these specific configurations.
-
-**Conclusion validity.** The mechanism is supported by trace occupancy and
-vCPU0 wait, but the experiment does not isolate the contribution of each of the
-three mechanisms (classification, fixed local DSQ + preempt, host steering).
-An ablation is future work.
-
-## 9. What would change the conclusion
-
-- A bare-metal host with controlled frequency, no Hyper-V noise, and ABBA
-  interleaving over at least 5–10 repetitions.
-- A full cgroup cpuset control that moves all non-VM host tasks off the vCPU
-  pCPUs under EEVDF, to test whether static isolation alone explains the latency reduction.
-- A broader `scx_layered` tuning search and a vCPU-aware upstream baseline.
-- Multi-VM fairness and host-throughput measurements.
-- A guest-side and KVM-side phase split on bare metal.
-- An ablation of classification, placement, and steering.
-
-These measurements establish a local, trace-driven feasibility study with a
-documented overcommit failure.
-
-## 10. Raspberry Pi 4 five-run matrix
-
-The 2026-12-09 matrix on the four-core Raspberry Pi 4 used ABBA-interleaved
-five-run groups. Raw logs, host counters, and per-cell summaries are in
+Measurements use a Raspberry Pi 4 Model B with four cores, 4 GB RAM, a
+six-core-class mainline 6.12 kernel with `sched_ext`, BTF, and KVM tracepoints,
+and an Alpine ARM64 guest. The host uses the `performance` governor. Each cell
+runs five ABBA-interleaved repetitions. Every run writes the guest log, host
+counter, vCPU wait samples, scheduler log, and environment to
 [`results/measured/2026-12-09-rpi4/`](../results/measured/2026-12-09-rpi4/).
 
-### C1: two-vCPU shared
+`latprobe` provides a 1 ms guest wakeup thread and a guest throughput loop.
+`--no-thr` removes the throughput loop for the light-latency cell. The Redis
+cell runs `redis-server` on guest vCPU0 and `redis-benchmark` on guest vCPU1
+over loopback. The host counter is a Python loop pinned to CPU2 for five
+seconds; with cpuset it runs inside the host cgroup. Values are medians and
+interquartile ranges; the Mann-Whitney p-value is a two-sided normal
+approximation against EEVDF.
 
-| Policy | p99 median (µs) | p99 IQR (µs) | Host counter | Guest iterations |
-|---|---:|---:|---:|---:|
-| EEVDF | 3650.70 | 3617.72–3764.42 | 8,434,995 | 9.78e8 |
-| cpuset | 352.11 | 343.90–369.04 | 4,430,568 | 1.29e9 |
-| FIFO | 91.43 | 87.46–101.09 | 7,475,084 | 1.29e9 |
-| scx_layered | 29823.20 | 27033.91–31964.52 | 6,408,074 | 9.80e8 |
-| scx_lavd | 8901.94 | 8407.56–9131.42 | 6,712,255 | 7.05e8 |
-| scx_virt | 101.78 | 97.24–104.24 | 8,249,382 | 9.29e8 |
-| scx_virt --no-wakeup | 98.09 | 97.94–98.26 | 8,128,304 | 9.60e8 |
-| scx_virt cmax250 | 98.07 | 96.39–99.72 | 7,907,578 | 9.25e8 |
-| scx_virt cmax1000 | 100.64 | 100.44–102.98 | 8,370,979 | 9.26e8 |
+## 2. Two-vCPU shared cell
 
-### C2: light latency-only guest
+Two vCPUs on two pCPUs, four host hogs on CPUs 0–3.
 
-The guest probe runs without the CPU1 throughput thread.
+| Policy | p50 (µs) | p99 median (µs) | p99 IQR (µs) | p99 p vs EEVDF | p999 (µs) | Host counter |
+|---|---:|---:|---:|---:|---:|---:|
+| EEVDF | 73.44 | 3650.70 | 3617.72–3764.42 | — | 6829.59 | 8,434,995 |
+| cpuset | 70.20 | 352.11 | 343.90–369.04 | 0.009 | 1618.33 | 4,430,568 |
+| FIFO | 72.15 | 91.43 | 87.46–101.09 | 0.009 | 166.01 | 7,475,084 |
+| scx_layered | 79.25 | 29823.20 | 27033.91–31964.52 | 0.009 | 95075.07 | 6,408,074 |
+| scx_lavd | 3262.92 | 8901.94 | 8407.56–9131.42 | 0.009 | 18009.18 | 6,712,255 |
+| scx_virt | 78.96 | 101.78 | 97.24–104.24 | 0.009 | 160.41 | 8,249,382 |
+| scx_virt `--no-wakeup` | 78.83 | 98.09 | 97.94–98.26 | 0.009 | 159.43 | 8,128,304 |
+| scx_virt cmax250 | 78.98 | 98.07 | 96.39–99.72 | 0.009 | 180.15 | 7,907,578 |
+| scx_virt cmax1000 | 78.85 | 100.64 | 100.44–102.98 | 0.009 | 166.85 | 8,370,979 |
+
+`scx_virt` reduces p99 by about 97% from EEVDF and matches the FIFO/cpuset
+latency class. Its host counter is within 2.2% of EEVDF and 86% above cpuset.
+The wakeup and credit-bound sweeps remain within a few microseconds, so the
+default 500 µs credit is not a sharp optimum on this host.
+
+## 3. Light-latency cell
+
+The guest runs only the latency thread; the host load and pinning match C1.
 
 | Policy | p99 median (µs) | p99 IQR (µs) | Host counter |
 |---|---:|---:|---:|
@@ -212,10 +51,12 @@ The guest probe runs without the CPU1 throughput thread.
 | scx_lavd | 8076.83 | 8070.87–8141.37 | 7,206,903 |
 | scx_virt | 100.81 | 100.27–105.83 | 8,666,609 |
 
-### C2 Redis
+The result removes the guest throughput loop as a confounder. `scx_virt`
+keeps p99 near 100 µs while preserving host capacity close to EEVDF.
 
-The Redis cell runs `redis-server` on guest vCPU0 and `redis-benchmark` on
-guest vCPU1 over loopback.
+## 4. Redis cell
+
+The Redis cell uses loopback and the same two-vCPU pinning.
 
 | Policy | p99 median (ms) | Redis requests/s | Host counter |
 |---|---:|---:|---:|
@@ -226,50 +67,88 @@ guest vCPU1 over loopback.
 | scx_lavd | 19.98 | 64,370 | 6,443,949 |
 | scx_virt | 14.51 | 107,600 | 7,705,517 |
 
-### C3: spinlock overcommit
+The cpuset and FIFO controls win when the host load is restricted away from
+the vCPU pCPUs. `scx_virt` beats the other sched_ext policies and EEVDF, and
+posts the highest host counter, 67.8% above cpuset. The remaining gap is the
+designed trade-off: Redis saturates the guest vCPU pair, while the host load
+still competes on the same pCPUs.
+
+## 5. Overcommit cells
 
 C3a is one four-vCPU guest on two pCPUs. C3b is two three-vCPU guests on two
 pCPUs. Values are guest spin iterations per ten seconds.
 
-| Policy | C3a iterations | C3a host counter | C3b iterations | C3b host counter |
+| Policy | C3a iterations | C3a host | C3b iterations | C3b host |
 |---|---:|---:|---:|---:|
-| EEVDF | 3.17e6 | 7,577,653 | 3.61e6 | 7,001,221 |
-| cpuset | 3.02e6 | 4,431,555 | 3.50e6 | 4,171,713 |
-| FIFO | timeout | 4,653,338 | timeout | 4,386,052 |
-| scx_layered | 1.46e6 | 6,498,051 | 1.14e6 | 3,027,379 |
-| scx_lavd | 2.01e6 | 5,588,265 | 1.34e6 | 3,135,648 |
-| scx_virt | 4.19e6 | 6,920,853 | 2.06e6 | 3,439,391 |
-| scx_virt --no-yield | 1.90e6 | 7,248,640 | 1.16e6 | 2,383,577 |
+| EEVDF | 3.39e6 | 7,254,879 | 3.60e6 | 6,755,818 |
+| cpuset | 2.98e6 | 4,497,816 | 3.53e6 | 4,300,615 |
+| FIFO | timeout | 4,221,463 | timeout | 4,370,692 |
+| scx_layered | 1.49e6 | 6,154,882 | 0.93e6 | 6,032,706 |
+| scx_lavd | 1.60e6 | 2,824,296 | 0.92e6 | 2,910,135 |
+| scx_virt | 3.62e6 | 5,954,396 | 3.77e6 | 3,003,150 |
+| scx_virt `--no-yield` | 1.84e6 | 3,927,114 | 1.18e6 | 2,374,352 |
 
-`scx_virt` beats the upstream sched_ext baselines and the no-yield ablation in
-both overcommit cells. In C3b it remains below EEVDF and cpuset, so the
-directed-yield path does not close the two-VM gap on this four-core host.
+The directed-yield path lifts C3a to 1.97× the no-yield ablation and above
+EEVDF. In C3b it detects all six vCPUs and reaches 3.77e6 iterations, above
+EEVDF, cpuset, the upstream sched_ext baselines, and no-yield. FIFO does not
+complete a guest under this contention; its run is a measured timeout, not a
+missing sample.
 
-### W4: three-second ftrace windows
+## 6. Trace occupancy and BPF cost
 
-The trace harness ran with two vCPUs, two reserved pCPUs, four host hogs, and
-a three-second window. Per-CPU occupancy:
+Three-second traces use two vCPUs, two reserved pCPUs, and four host hogs.
 
 | Policy | pCPU0 vCPU | pCPU1 vCPU | pCPU2 host | pCPU3 host |
 |---|---:|---:|---:|---:|
 | EEVDF | 87.7% | 71.0% | 100.0% | 99.8% |
-| `scx_layered` | 64.6% | 71.5% | 99.8% | 99.6% |
-| `scx_lavd` | 64.2% | 58.8% | 99.9% | 99.6% |
-| `scx_virt` | 51.6% | 50.8% | 99.9% | 99.9% |
+| scx_layered | 64.6% | 71.5% | 99.8% | 99.6% |
+| scx_lavd | 64.2% | 58.8% | 99.9% | 99.6% |
+| scx_virt | 44.5% | 58.5% | 99.8% | 99.9% |
 
-The scx_virt BPF runtime counters from the loader were:
+The scx_virt loader reports the following average BPF cost per call:
 
 | Program | Calls | Average ns |
 |---|---:|---:|
-| `select_cpu` | 1,290 | 1,515 |
-| `enqueue` | 367,710 | 453 |
-| `running` | 368,454 | 321 |
-| `stopping` | 368,450 | 437 |
-| `yield` | 179,886 | 921 |
-| `dispatch` | 368,394 | 2,778 |
-| `kvm_load` | 207,857 | 291 |
-| `kvm_wakeup` | 844 | 260 |
+| `select_cpu` | 1,178 | 1,695 |
+| `enqueue` | 239,286 | 658 |
+| `running` | 239,888 | 460 |
+| `stopping` | 239,884 | 607 |
+| `yield` | 115,759 | 1,566 |
+| `dispatch` | 239,715 | 3,604 |
+| `kvm_load` | 143,875 | 387 |
+| `kvm_wakeup` | 656 | 288 |
 
-The counters cover the loader lifetime rather than only the three-second trace
-window; the table therefore reports average cost per call. Trace summaries are
-under `results/measured/2026-12-09-rpi4/W4/`.
+The counters cover the loader lifetime, not only the trace window; the table
+therefore reports cost per call rather than a trace-only CPU percentage.
+
+## 7. Limitations
+
+- One Raspberry Pi 4, one guest image, one host load generator.
+- FIFO C3a/C3b are timeouts; they are not included as successful samples.
+- Redis with cpuset or FIFO has lower guest latency because the host load is
+  confined away from the vCPU pCPUs. `scx_virt` trades that isolation for
+  higher host throughput and sched_ext-visible vCPU credit.
+- C3b host capacity remains below EEVDF and cpuset even though guest
+  throughput is higher. The four-core host has little spare capacity for
+  directed-yield donation to close both gaps simultaneously.
+- The trace occupancy is a three-second snapshot; it is not a full phase
+  decomposition.
+- Results do not establish production readiness, multi-tenant fairness, or
+  behavior on larger hosts.
+
+## 8. Reproduction
+
+The matrix is stored under
+[`results/measured/2026-12-09-rpi4/`](../results/measured/2026-12-09-rpi4/).
+Per-cell summaries are regenerated with:
+
+```bash
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C1
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C2
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C2R
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C3A
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C3B
+```
+
+The W4 occupancy and BPF summaries are under
+[`results/measured/2026-12-09-rpi4/W4/`](../results/measured/2026-12-09-rpi4/W4/).

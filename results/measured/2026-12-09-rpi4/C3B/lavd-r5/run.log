@@ -1,8 +1,8 @@
-0 10307 aarch64
-1 10308 aarch64
-2 10309 aarch64
-0 10335 aarch64
-1 10336 aarch64
-2 10337 aarch64
-./experiments/run-cell.sh: line 364: 10370 Killed                  VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" > "$out/scx.log" 2>&1
+0 9791 aarch64
+1 9792 aarch64
+2 9793 aarch64
+0 9818 aarch64
+1 9819 aarch64
+2 9820 aarch64
+./experiments/run-cell.sh: line 364:  9853 Killed                  VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" > "$out/scx.log" 2>&1
 enabled
