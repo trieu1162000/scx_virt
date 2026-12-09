@@ -120,21 +120,27 @@ int main(int argc, char **argv)
 
 	kprobe_link = bpf_program__attach_kprobe(skel->progs.kvm_load, false,
 						 "kvm_arch_vcpu_load");
-	if (!kprobe_link) {
+	if (!kprobe_link || libbpf_get_error(kprobe_link)) {
 		fprintf(stderr, "attach kvm_arch_vcpu_load failed: %s\n",
 			strerror(errno));
+		kprobe_link = NULL;
+		err = 1;
 		goto out;
 	}
 	trace_link = bpf_program__attach_tracepoint(skel->progs.kvm_wakeup,
 						    "kvm", "kvm_vcpu_wakeup");
-	if (!trace_link) {
+	if (!trace_link || libbpf_get_error(trace_link)) {
 		fprintf(stderr, "attach kvm_vcpu_wakeup failed: %s\n",
 			strerror(errno));
+		trace_link = NULL;
+		err = 1;
 		goto out;
 	}
 	ops_link = bpf_map__attach_struct_ops(skel->maps.scx_virt_ops);
-	if (!ops_link) {
+	if (!ops_link || libbpf_get_error(ops_link)) {
 		fprintf(stderr, "attach struct_ops failed: %s\n", strerror(errno));
+		ops_link = NULL;
+		err = 1;
 		goto out;
 	}
 

@@ -19,7 +19,7 @@ char _license[] SEC("license") = "GPL";
 
 #define SHARED_DSQ 0
 #define BOOST_DSQ 1
-#define MAX_CPUS 64
+#define MAX_CPUS 256
 
 const volatile u64 cmax_ns = 500000;
 const volatile u64 slice_ns = 2000000;
@@ -73,6 +73,14 @@ struct {
 } stats SEC(".maps");
 
 static u64 vtime_now;
+
+static __always_inline void vtime_now_advance(u64 value)
+{
+	u64 old = vtime_now;
+
+	if (time_before(old, value))
+		__sync_val_compare_and_swap(&vtime_now, old, value);
+}
 
 static void stat_inc(u32 idx)
 {
@@ -223,7 +231,7 @@ s32 BPF_STRUCT_OPS(scx_virt_select_cpu, struct task_struct *p, s32 prev_cpu,
 	cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
 	if (is_idle) {
 		stat_inc(8);
-		if (tctx && tctx->is_vcpu)
+		if (!no_wakeup && tctx && tctx->is_vcpu)
 			tctx->credit_ns = cmax_ns;
 		{
 			u64 slice = slice_ns;
@@ -248,7 +256,7 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 		return;
 	}
 
-	if (tctx->is_vcpu && (enq_flags & SCX_ENQ_WAKEUP))
+	if (tctx->is_vcpu && (enq_flags & SCX_ENQ_WAKEUP) && !no_wakeup)
 		tctx->credit_ns = cmax_ns;
 
 	if (tctx->is_vcpu && tctx->yield_urgent) {
@@ -313,8 +321,7 @@ void BPF_STRUCT_OPS(scx_virt_running, struct task_struct *p)
 		set_cpu_urgent(cpu, 0);
 	}
 	tctx->run_start_ns = scx_bpf_now();
-	if (time_before(vtime_now, p->scx.dsq_vtime))
-		vtime_now = p->scx.dsq_vtime;
+	vtime_now_advance(p->scx.dsq_vtime);
 	set_cpu_state(cpu, (tctx->is_vcpu && tctx->credit_ns) ?
 			    CPU_STATE_CREDITED : CPU_STATE_UNCREDITED);
 }
@@ -390,21 +397,25 @@ static __always_inline bool dispatch_urgent(s32 cpu)
 			continue;
 		if (!bpf_cpumask_test_cpu((u32)cpu, p->cpus_ptr))
 			continue;
-		if (!scx_bpf_dsq_move(BPF_FOR_EACH_ITER, p, SCX_DSQ_LOCAL, 0))
+		if (p->migration_disabled && scx_bpf_task_cpu(p) != cpu)
+			continue;
+		if (!scx_bpf_dsq_move(BPF_FOR_EACH_ITER, p,
+				      SCX_DSQ_LOCAL_ON_CPU(cpu), 0))
 			continue;
 		tctx->yield_urgent = 0;
 		set_cpu_urgent(cpu, 0);
 		return true;
 	}
+	set_cpu_urgent(cpu, 0);
 	return false;
 }
 
 void BPF_STRUCT_OPS(scx_virt_dispatch, s32 cpu, struct task_struct *prev)
 {
 	(void)prev;
-	if (scx_bpf_dsq_move_to_local(BOOST_DSQ))
-		return;
 	if (cpu_urgent_get(cpu) && dispatch_urgent(cpu))
+		return;
+	if (scx_bpf_dsq_move_to_local(BOOST_DSQ))
 		return;
 	if (scx_bpf_dsq_move_to_local(SHARED_DSQ))
 		return;
