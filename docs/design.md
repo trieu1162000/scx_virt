@@ -137,8 +137,10 @@ finally drains `SHARED_DSQ`. `ops.init()` creates both DSQs with
 zero and the callback returns false. With a `to` task and both tasks marked as
 vCPUs, the callback clears the donor's slice and credit, adds
 `slice_ns / 2` to the donor's vtime, gives the receiver `cmax_ns`, marks it
-`yield_urgent`, sets the receiver pCPU's `cpu_urgent` flag, and kicks that pCPU
-when it is not running a credited vCPU.
+`yield_urgent`, and sets `cpu_urgent` on both the receiver's target pCPU and,
+when the donor's pCPU is in the receiver's affinity mask, the donor's pCPU.
+The donor pCPU can then pick the receiver from `SHARED_DSQ`; the target pCPU
+is kicked when it is not running a credited vCPU.
 
 A receiver that is enqueued after the yield enters `BOOST_DSQ` at its head;
 a receiver already queued keeps its existing position. Only a CPU whose
