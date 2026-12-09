@@ -1,7 +1,7 @@
 
-### ?
+### redis-loopback
 
-| Policy | p50 (µs) | p99 median (µs) | p99 IQR | p99 p vs EEVDF | p999 (µs) | Guest throughput | Host counter | vCPU0 wait (ms) | vCPU1 wait (ms) | n |
+| Policy | p50 (ms) | p99 median (ms) | p99 IQR | p99 p vs EEVDF | p999 (ms) | Guest throughput | Host counter | vCPU0 wait (ms) | vCPU1 wait (ms) | n |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | EEVDF | 8.56 | 15.34 | 15.15–15.50 | — | — | 1.036e+05 | 7589077 | 5243.87 | 2968.60 | 5 |
 | cpuset | 4.44 | 5.62 | 5.60–5.86 | 0.009 | — | 2.054e+05 | 4590969 | 13.44 | 148.81 | 5 |

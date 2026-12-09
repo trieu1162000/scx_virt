@@ -1,5 +1,5 @@
 
-### ?
+### latency-only
 
 | Policy | p50 (µs) | p99 median (µs) | p99 IQR | p99 p vs EEVDF | p999 (µs) | Guest throughput | Host counter | vCPU0 wait (ms) | vCPU1 wait (ms) | n |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

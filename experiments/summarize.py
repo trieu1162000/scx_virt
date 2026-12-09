@@ -5,9 +5,9 @@ Usage:
   summarize.py <run-dir> [<run-dir> ...]
   summarize.py --table <results-root>
 
-A run directory is the output of experiments/run-cell.sh. The script uses only
-the committed guest log, monitor CSV, and QMP TID file, so the table can be
-recomputed without rerunning the scheduler.
+A run directory is the output of experiments/run-cell.sh. The script reads the
+guest log, monitor CSV, QMP TID file, and optional host counter, so the table
+can be recomputed without rerunning the scheduler.
 """
 import csv
 import math
@@ -67,13 +67,16 @@ def policy_of(path: Path) -> str:
     return name
 
 
-def load_of(path: Path) -> str:
+def cell_of(path: Path) -> str:
+    parent = path.parent.name
+    if parent and parent not in {"measured", "results"}:
+        return parent
     m = re.search(r"(\d+x)", path.name)
     if m:
         return m.group(1)
     if "overcommit" in path.name:
-        return "overcommit-4v/2p"
-    return "?"
+        return "overcommit"
+    return "unknown"
 
 
 def tids_of(path: Path) -> dict[int, int]:
@@ -92,7 +95,8 @@ def metrics_of(path: Path) -> dict:
     log = (path / "guest.log").read_text(errors="replace") if (path / "guest.log").exists() else ""
     lat = LAT_RE.search(log)
     thr = THR_RE.search(log)
-    spin = SPIN_RE.search(log)
+    spins = [int(value) for value in SPIN_RE.findall(log)]
+    spin = sum(spins) if spins else None
     redis = REDIS_RE.findall(log)
     host_bench = path / "host-bench.txt"
     host_count = int(host_bench.read_text().strip()) if host_bench.exists() else ""
@@ -110,7 +114,7 @@ def metrics_of(path: Path) -> dict:
     row = {
         "run": path.name,
         "policy": policy_of(path),
-        "load": load_of(path),
+        "load": cell_of(path),
         "p50": "",
         "p99": "",
         "p999": "",
@@ -137,8 +141,8 @@ def metrics_of(path: Path) -> dict:
         )
     if thr:
         row["throughput"] = thr.group(1)
-    elif spin:
-        row["throughput"] = spin.group(1)
+    elif spin is not None:
+        row["throughput"] = spin
     for idx in (0, 1):
         tid = tids.get(idx)
         if tid in wait:
@@ -178,8 +182,9 @@ def mann_whitney_p(a: list[float], b: list[float]) -> float | None:
 def print_table(rows: list[dict]) -> None:
     for load in sorted({r["load"] for r in rows}):
         print(f"\n### {load}\n")
-        print("| Policy | p50 (µs) | p99 median (µs) | p99 IQR | p99 p vs EEVDF | "
-              "p999 (µs) | Guest throughput | Host counter | vCPU0 wait (ms) | "
+        unit = "ms" if load == "redis-loopback" else "µs"
+        print(f"| Policy | p50 ({unit}) | p99 median ({unit}) | p99 IQR | p99 p vs EEVDF | "
+              f"p999 ({unit}) | Guest throughput | Host counter | vCPU0 wait (ms) | "
               "vCPU1 wait (ms) | n |")
         print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         base_p99 = [
