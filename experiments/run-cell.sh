@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one evaluation cell: one guest running latprobe, host CPU load, and the
+# Run one evaluation cell: one or more guests, host CPU load, and the
 # selected host scheduler (EEVDF, scx_virt, or an upstream sched_ext baseline).
 #
 # Usage:
@@ -92,11 +92,6 @@ guest_logs=()
 cg=/sys/fs/cgroup/scx-virt-host
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
-	pkill -x scx_virt 2>/dev/null || true
-	pkill -x scx_simple 2>/dev/null || true
-	pkill -x scx_central 2>/dev/null || true
-	pkill -x scx_layered 2>/dev/null || true
-	pkill -x scx_lavd 2>/dev/null || true
 	if ((${#qpids[@]})); then
 		kill "${qpids[@]}" 2>/dev/null || true
 	fi
@@ -110,19 +105,23 @@ cleanup() {
 }
 trap cleanup EXIT
 
-pkill -x scx_virt 2>/dev/null || true
-pkill -x scx_simple 2>/dev/null || true
-pkill -x scx_central 2>/dev/null || true
-pkill -x scx_layered 2>/dev/null || true
-pkill -x scx_lavd 2>/dev/null || true
 for pidfile in "$GUEST"/qemu*.pid; do
 	qpid_old=$(cat "$pidfile" 2>/dev/null || true)
-	if [[ -n "$qpid_old" ]]; then kill "$qpid_old" 2>/dev/null || true; fi
+	if [[ "$qpid_old" =~ ^[0-9]+$ ]] && kill -0 "$qpid_old" 2>/dev/null; then
+		old_cmd=$(tr '\0' ' ' <"/proc/$qpid_old/cmdline" 2>/dev/null || true)
+		if [[ "$old_cmd" == *qemu-system-* ]]; then
+			kill "$qpid_old" 2>/dev/null || true
+		fi
+	fi
 done
 for _ in $(seq 1 30); do
 	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == disabled ]] && break
 	sleep 0.1
 done
+if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != disabled ]]; then
+	echo "sched_ext is busy; refusing to kill an unrelated scheduler" >&2
+	exit 1
+fi
 
 scheduler_started=0
 if [[ "$policy" == scx ]]; then
@@ -252,8 +251,8 @@ if [[ "$policy" == fifo ]]; then
 	done <"$out/vcpu_tids.txt"
 fi
 
-# Host load. Default: 2/4/8 hogs on CPUs 0-1. For the main artifact cell use
-# HOG_CPU=0-15 HOGS=8, i.e. unpinned host work that can land on vCPU pCPUs.
+# Host load. Default: 2/4/8 hogs on CPUs 0-1. The Pi profile overrides this
+# to HOG_CPU=0-3 and HOGS=4.
 hog_cpu=${HOG_CPU:-0-1}
 hog_n=${HOGS:-$((2 * mult))}
 for _ in $(seq 1 "$hog_n"); do
@@ -265,33 +264,7 @@ for _ in $(seq 1 "$hog_n"); do
 	fi
 done
 
-if [[ "$policy" == lavd ]]; then
-	bin=${SCX_LAVD_BIN:-$ROOT/third_party/scx/target/release/scx_lavd}
-	bin_args=()
-elif [[ "$policy" == layered ]]; then
-	bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-	layered_config "$out/scx_layered.json"
-	bin_args=("f:$out/scx_layered.json")
-fi
-
-if [[ "$policy" == lavd || "$policy" == layered ]]; then
-	[[ -x "$bin" ]] || {
-		echo "scheduler binary not executable: $bin" >&2
-		exit 1
-	}
-	VCPU_PCPUS="$VCPU_PCPUS" "$bin" "${bin_args[@]}" >"$out/scx.log" 2>&1 &
-	spid=$!
-	for _ in $(seq 1 300); do
-		[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == enabled ]] && break
-		sleep 0.1
-	done
-	if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != enabled ]]; then
-		echo "$policy failed to attach" >&2
-		cat "$out/scx.log" >&2
-		exit 1
-	fi
-	ps -L -o pid,tid,psr,pcpu,comm -p "$qpid" >"$out/ps.txt" 2>&1 || true
-elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
+if [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
 	case "$policy" in
 	scx) bin="$BUILD/scx_virt" ;;
 		simple) bin=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple} ;;
@@ -347,6 +320,7 @@ python3 "$SCRIPT_DIR/monitor-vcpu.py" "$out/vcpu_tids.txt" 20 "$out/monitor.csv"
 monpid=$!
 
 # Wait for all guests to finish (latprobe ~10 s + boot + 2 s).
+guest_timeout=0
 for _ in $(seq 1 60); do
 	all_dead=1
 	for qpid_i in "${qpids[@]}"; do
@@ -358,11 +332,19 @@ for _ in $(seq 1 60); do
 	((all_dead)) && break
 	sleep 1
 done
+((all_dead)) || guest_timeout=1
 
 : >"$out/guest.log"
 for guest_log_i in "${guest_logs[@]}"; do
 	cat "$guest_log_i" >>"$out/guest.log" 2>/dev/null || true
 done
+if ((guest_timeout)); then
+	printf 'timeout\n' >"$out/status"
+elif grep -qE 'LAT n=|SPIN iterations=|Redis|THR iterations=' "$out/guest.log"; then
+	printf 'ok\n' >"$out/status"
+else
+	printf 'no-guest-result\n' >"$out/status"
+fi
 kill "$monpid" 2>/dev/null || true
 if [[ -n "${spid:-}" ]]; then
 	kill "$spid" 2>/dev/null || true

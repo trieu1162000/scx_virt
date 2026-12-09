@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Load smoke test: build, attach the policy with an empty vCPU map, and verify
-# that sched_ext accepts it. This does not boot a guest.
+# Load smoke test: build, attach the policy, and verify that sched_ext
+# accepts it cleanly. This does not boot a guest.
 #
 # Requirements: root, sched_ext enabled, kernel BTF.
 set -euo pipefail
@@ -26,7 +26,7 @@ tmp=$(mktemp)
 trap 'rm -f "$tmp" "$tmp.log"' EXIT
 
 set +e
-timeout -s INT 2 "$BIN" "$tmp" >"$tmp.log" 2>&1
+timeout -s INT 2 "$BIN" >"$tmp.log" 2>&1
 rc=$?
 set -e
 cat "$tmp.log"
