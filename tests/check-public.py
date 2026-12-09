@@ -32,6 +32,14 @@ FORBIDDEN_PATHS = [
     re.compile(r"(?:-opt|-tmp|-bak)(?:/|$)"),
     re.compile(r"\.tex$"),
 ]
+METADATA_FILES = {"env.txt", "summary.txt", "summary-stats.txt", "summary.md"}
+METADATA_TEXT = [
+    re.compile(r"(?:^|\s)(?:C[1-9][aAbB]?|W[1-4]|M[0-9])(?:\b|[-/])"),
+    re.compile(r"\b(?:c1|c2|c3|w4)\b", re.IGNORECASE),
+    re.compile(r"(?m)^host=Linux\s+\S+"),
+    re.compile(r"\b(?:ngerr|scx-opt)\b"),
+    re.compile(r"(?m)^###\s+\?\s*$"),
+]
 FORBIDDEN_TEXT = re.compile(
     r"ICPADS|HPCC|C\+ paper|private paper|internal research|fresh public root|"
     r"AI-generated|ChatGPT|Claude|coauthor|do not submit|/home/ngerr/|Linux MSI|"
@@ -47,6 +55,7 @@ MESSAGE_TEXT = re.compile(
     r"do not submit|paper draft|"
     r"\bMilestone\s+[0-9]+\b|\bpass(?:ed)?\s+gate\b|\bstop\s+trigger\b|"
     r"\bcheckpoint\b|\bv2-spec\b|"
+    r"\b(?:cleanup|tighten|misc|various|restore|address(?:es)? review|as requested)\b|"
     r"\bthis is (?:a|an) [^.\n]{1,40}, not\b|\bnot merely\b|"
     r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b",
     re.IGNORECASE,
@@ -78,6 +87,14 @@ def check_files() -> list[str]:
             m = FORBIDDEN_TEXT.search(line)
             if m:
                 errors.append(f"{name}:{lineno}: forbidden text {m.group(0)!r}")
+        if Path(name).name in METADATA_FILES:
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for pat in METADATA_TEXT:
+                    m = pat.search(line)
+                    if m:
+                        errors.append(
+                            f"{name}:{lineno}: forbidden metadata {m.group(0)!r}"
+                        )
     return errors
 
 
