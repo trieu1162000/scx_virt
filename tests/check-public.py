@@ -24,19 +24,33 @@ FORBIDDEN_PATHS = [
     re.compile(r"(^|/)(TEAM|RESEARCH_PLAN|STATUS)\.md$"),
     re.compile(r"(^|/)code/prototype/"),
     re.compile(r"draft-cplus|paper\.html"),
+    re.compile(r"(^|/)DONE$"),
+    re.compile(r"(^|/)tree\.txt$"),
+    re.compile(r"(^|/)tmp_"),
+    re.compile(r"---"),
+    re.compile(r"(^|/)(?:C[1-9][aAbB]?|W[1-4]|M[0-9]|v[0-9]+-spec)(?:/|\.md$)"),
+    re.compile(r"(?:-opt|-tmp|-bak)(?:/|$)"),
 ]
 FORBIDDEN_TEXT = re.compile(
     r"ICPADS|HPCC|C\+ paper|private paper|internal research|fresh public root|"
     r"AI-generated|ChatGPT|Claude|coauthor|do not submit|/home/ngerr/|Linux MSI|"
-    r"paper\.html|draft-cplus",
+    r"paper\.html|draft-cplus|"
+    r"\bMilestone\s+[0-9]+\b|\bpass(?:ed)?\s+gate\b|\bstop\s+trigger\b|\bv2-spec\b|"
+    r"\bthis is (?:a|an) [^.\n]{1,40}, not\b|\bnot merely\b|"
+    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b",
     re.IGNORECASE,
 )
 MESSAGE_TEXT = re.compile(
     r"ICPADS|HPCC|C\+ paper|private paper|internal research|fresh public root|"
     r"manuscript|venue|submission|AI-generated|ChatGPT|Claude|coauthor|"
-    r"do not submit|paper draft",
+    r"do not submit|paper draft|"
+    r"\bMilestone\s+[0-9]+\b|\bpass(?:ed)?\s+gate\b|\bstop\s+trigger\b|"
+    r"\bcheckpoint\b|\bv2-spec\b|"
+    r"\bthis is (?:a|an) [^.\n]{1,40}, not\b|\bnot merely\b|"
+    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b",
     re.IGNORECASE,
 )
+MESSAGE_INTERNAL_CODES = re.compile(r"\b(?:M[0-9]|C[1-4][aAbB]?|W[1-4])\b")
 SUBJECT_RE = re.compile(r"^(Revert \".*\"|[a-z0-9][a-z0-9_./-]*: [A-Z0-9].*)$")
 BODY_SKIP_RE = re.compile(r"^https?://")
 
@@ -88,6 +102,9 @@ def check_message(text: str) -> list[str]:
     m = MESSAGE_TEXT.search(text)
     if m:
         errors.append(f"commit message: forbidden phrase {m.group(0)!r}")
+    mc = MESSAGE_INTERNAL_CODES.search(text)
+    if mc:
+        errors.append(f"commit message: internal plan/cell label {mc.group(0)!r}")
     return errors
 
 
