@@ -43,7 +43,7 @@ rm -rf rootfs
 mkdir rootfs
 tar -xzf "$alpine_root" -C rootfs
 
-# Redis and taskset are optional C2 tools. Keep the install non-fatal so a
+# Redis and taskset are optional guest tools. Keep the install non-fatal so a
 # disconnected build still produces a bootable rootfs.
 if [[ "$(id -u)" -eq 0 ]] && command -v chroot >/dev/null 2>&1; then
 	cp /etc/resolv.conf rootfs/etc/resolv.conf 2>/dev/null || true

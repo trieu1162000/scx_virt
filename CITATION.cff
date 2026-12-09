@@ -5,15 +5,15 @@ type: software
 authors:
   - name: "scx_virt contributors"
 year: 2026
-date-released: "2026-12-06"
+date-released: "2026-12-09"
 version: "0.1.0"
 license: "GPL-2.0-only"
 repository-code: "https://github.com/trieu1162000/scx_virt"
 abstract: >-
-  Host-side sched_ext prototype that identifies QEMU vCPU threads, places each
-  on a fixed pCPU with a short preemptible local-DSQ path, and steers
-  fully-affine host tasks away from the pCPUs reserved for vCPUs. Results are
-  local WSL2/nested-KVM evidence and do not cover true vCPU overcommit.
+  Host-side sched_ext prototype that identifies KVM vCPUs, grants bounded
+  wakeup credit, serves credited vCPUs through a boost DSQ and local preempt
+  path, and forwards directed-yield hints. Measurements cover four-core
+  Raspberry Pi 4 shared and overcommit cells.
 keywords:
   - sched_ext
   - Linux

@@ -34,6 +34,24 @@ SMP=${SMP:-2}
 VCPU_PCPUS=${VCPU_PCPUS:-2}
 PIN_MODE=${PIN_MODE:-distinct}
 scx_virt_args=()
+layered_config() {
+	python3 - "$VCPU_PCPUS" "$(nproc)" "$1" <<'PYCFG'
+import json, sys
+vcpus, cpus, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+frac = vcpus / cpus
+config = [
+    {"name": "vcpu", "comment": f"vCPU threads get {vcpus}/{cpus} pCPUs",
+     "matches": [[{"CommPrefix": "CPU"}]],
+     "kind": {"Grouped": {"util_range": [0.0, 1.0],
+              "cpus_range_frac": [frac, frac], "slice_us": 500,
+              "preempt": True, "growth_algo": "CpuSetSpread"}}},
+    {"name": "host", "comment": "host load and everything else",
+     "matches": [[]], "kind": {"Open": {"slice_us": 500}}},
+]
+open(out, "w").write(json.dumps(config, indent=2) + "\n")
+PYCFG
+}
+
 if [[ -n "${SCX_VIRT_ARGS:-}" ]]; then
 	read -r -a scx_virt_args <<<"$SCX_VIRT_ARGS"
 fi
@@ -47,7 +65,6 @@ hogs=()
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
 	pkill -x scx_virt 2>/dev/null || true
-	pkill -x vcpu_vtime 2>/dev/null || true
 	pkill -x scx_simple 2>/dev/null || true
 	pkill -x scx_layered 2>/dev/null || true
 	pkill -x scx_lavd 2>/dev/null || true
@@ -57,7 +74,6 @@ cleanup() {
 trap cleanup EXIT
 
 pkill -x scx_virt 2>/dev/null || true
-pkill -x vcpu_vtime 2>/dev/null || true
 pkill -x scx_simple 2>/dev/null || true
 pkill -x scx_layered 2>/dev/null || true
 for _ in $(seq 1 30); do
@@ -73,8 +89,7 @@ if [[ "$policy" == scx ]]; then
 	scheduler_started=1
 elif [[ "$policy" == layered ]]; then
 	SCX_LAYERED_BIN=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-	python3 "$SCRIPT_DIR/gen-layered-config.py" \
-		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+	layered_config "$out/scx_layered.json"
 	"$SCX_LAYERED_BIN" "f:$out/scx_layered.json" >"$out/scx.log" 2>&1 &
 	spid=$!
 	scheduler_started=1
@@ -99,13 +114,13 @@ if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
 fi
 if [[ ! -f "$GUEST/initramfs.cpio.gz" ]]; then
-	(cd "$GUEST" && ./build-initramfs.sh init-latprobe.sh >/dev/null)
+	(cd "$GUEST" && GUEST_MODE=latprobe ./build-initramfs.sh >/dev/null)
 fi
 (cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
 qpid=$(cat "$GUEST/qemu.pid")
 echo "$qpid" >"$out/qpid"
 sleep 1
-python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
+python3 "$GUEST/qmp.py" cpus "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
 cat "$out/vcpu_tids.txt"
 while read -r cpu tid _; do
 	comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
@@ -117,7 +132,7 @@ done <"$out/vcpu_tids.txt"
 
 # QEMU resets vCPU affinity when the VM starts. Continue first, pin, then load
 # the scheduler and host load.
-python3 "$GUEST/qmp-cont.py" "$GUEST/qmp.sock" >/dev/null
+python3 "$GUEST/qmp.py" cont "$GUEST/qmp.sock" >/dev/null
 while read -r cpu tid _; do
 	if [[ "$PIN_MODE" == "share" ]]; then
 		taskset -pc "0-$((VCPU_PCPUS - 1))" "$tid" >>"$out/affinity.txt" 2>&1

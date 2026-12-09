@@ -2,7 +2,7 @@
 # Build a bootable initramfs from the Alpine minirootfs. This avoids
 # loading virtio and ext4 kernel modules for local experiments.
 #
-# Usage: ./build-initramfs.sh [init-script]
+# Usage: GUEST_MODE=<check|interactive|latprobe|redis|spinlock> ./build-initramfs.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,12 +11,13 @@ if [[ ! -d rootfs ]]; then
 	exit 1
 fi
 
-init_script=${1:-init}
-if [[ ! -f "$init_script" ]]; then
-	echo "init script not found: $init_script" >&2
+mode=${GUEST_MODE:-latprobe}
+if [[ ! -f init.sh ]]; then
+	echo "init.sh not found" >&2
 	exit 1
 fi
-cp "$init_script" rootfs/init
+cp init.sh rootfs/init
+printf '%s\n' "$mode" >rootfs/init.mode
 chmod 755 rootfs/init
 
 # Static probes so they run in the minimal Alpine initramfs.

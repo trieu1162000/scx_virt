@@ -1,107 +1,63 @@
-# experiments: guest, harness, and analysis
+# experiments: runner, guest, and analysis
 
-The harness runs one A/B cell at a time: boot an Alpine guest with `latprobe`,
-pin its vCPUs, start host load, load the selected host scheduler, and collect
-guest latency, throughput, vCPU wait, and (optionally) an ftrace window.
+The runner starts one guest cell, pins vCPUs, applies host load, loads the
+selected host scheduler, and records latency, throughput, vCPU wait, and host
+counter data. A `--no-thr` latency-only mode and a two-VM mode are available.
 
 ## Quick start
 
-From the repository root, as root:
-
 ```bash
 make
-cd experiments/guest && ./build-rootfs.sh   # downloads Alpine minirootfs once
-cd ../..
-SMP=2 HOG_CPU=0-15 HOGS=8 VCPU_PCPUS=2 \
-  ./experiments/run-cell.sh scx 4x /tmp/scx-virt-scx
-python3 experiments/analyze-cell.py /tmp/scx-virt-scx
+cd experiments/guest && ./build-rootfs.sh && cd ../..
+sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
+  ./experiments/run-cell.sh scx 4x results/measured/shared-2vcpu/run
+python3 experiments/summarize.py --table results/measured/shared-2vcpu
 ```
-
-For EEVDF use `run-cell.sh eevdf 4x ...`. For the baselines, build them first
-(see below) or point the environment variables at existing binaries.
 
 ## Files
 
 ```text
-run-cell.sh          one A/B cell (EEVDF, scx, vtime, simple, central, layered)
-trace-cell.sh        one cell with a 3 s ftrace window
-gen-layered-config.py generate the scx_layered vCPU-layer JSON for this host
-analyze-cell.py      summarize one output directory
+run-cell.sh          one guest cell (EEVDF, cpuset, FIFO, scx, layered, lavd)
+trace-cell.sh        one cell with a three-second ftrace window
+summarize.py         medians, IQR, and rank-sum p-values
 analyze-trace.py     per-pCPU occupancy from trace.txt
 monitor-vcpu.py      sample vCPU schedstat wait/run and migrations
-build-scx-simple.py  build the upstream scx_simple example (kernel tree)
-build-scx-layered.sh clone and build pinned scx_layered v1.1.5
-configs/             environment profiles; layered JSON is generated at run time
-guest/               Alpine initramfs, latprobe, QEMU/QMP helpers
-tools/               manual host-load and classifier debugging helpers
+build-scx-simple.py  build the upstream scx_simple example
+build-scx-layered.sh build pinned scx_layered
+configs/             rpi4-4c.env and cloudlab-32c.env
+guest/               Alpine rootfs, init.sh, latprobe, spinlock, QMP helper
 ```
-
-## Profiles
-
-The driver sources one environment file from `configs/`. The default is
-`main-cell`; on a Raspberry Pi 4 use `rpi4-4c`:
-
-```bash
-PROFILE=rpi4-4c sudo -E ./experiments/reproduce.sh smoke
-```
-
-The RPi 4 profile places a 2-vCPU guest on CPUs 0-1 and host load on CPUs
-2-3. `experiments/env-guard.sh` checks sched_ext, BTF, the KVM wakeup
-tracepoint, the CPU governor, temperature, and throttling before a run.
 
 ## Environment
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `SMP` | 2 | guest vCPUs |
-| `VCPU_PCPUS` | 2 | host pCPUs reserved for vCPUs (`k`) |
-| `HOGS` | `2 × load` | number of host `yes` hogs |
-| `HOG_CPU` | `0-1` | affinity of the hogs; main cell uses `0-15` |
-| `PIN_MODE` | `distinct` | `share` maps all vCPUs to CPUs `0..k-1` |
-| `SCX_SIMPLE_BIN` | kernel tree | `scx_simple` binary |
-| `SCX_LAYERED_BIN` | `third_party/scx/target/release/scx_layered` | `scx_layered` binary |
-| `SCX_CENTRAL_BIN` | kernel tree | `scx_central` binary |
+| `VCPU_PCPUS` | 2 | host pCPUs reserved for vCPUs |
+| `HOGS` | `2 × load` | host `yes` hogs |
+| `HOG_CPU` | `0-1` | hog affinity |
+| `PIN_MODE` | `distinct` | `share` maps vCPUs to `0..k-1` |
+| `GUEST_MODE` | `latprobe` | `check`, `latprobe`, `redis`, `spinlock`, `interactive` |
+| `NR_VMS` | 1 | number of guest VMs |
+| `SCX_LAYERED_BIN` | `third_party/scx/...` | layered binary |
+| `SCX_LAVD_BIN` | `third_party/scx/...` | lavd binary |
 
 ## Output
 
-Each run directory contains:
-
-```text
-vcpu_tids.txt    QMP (vCPU index, host TID)
-affinity.txt     taskset/pinning evidence
-guest.log        serial console, including LAT/THR lines
-monitor.csv      sampled schedstat wait/run per vCPU
-monitor.txt      monitor summary
-scx.log          scheduler loader output
-ps.txt           QEMU thread snapshot
-```
-
-`analyze-cell.py` prints the LAT/THR lines and per-vCPU wait/run/migration
-summary.
-
-## Baselines
-
-```bash
-# Generic upstream sched_ext example (patches the kernel tree in place).
-python3 experiments/build-scx-simple.py
-
-# Pinned scx_layered v1.1.5 (clone is ignored by git).
-./experiments/build-scx-layered.sh
-```
-
-`gen-layered-config.py` computes the vCPU layer fraction from `nproc` and
-`VCPU_PCPUS`; the reported `scx_layered` result uses one configuration, not a search
-for its best parameters. See [`../docs/evaluation.md`](../docs/evaluation.md)
-for the methodology and limitations.
+Each run directory contains `vcpu_tids.txt`, `affinity.txt`, `guest.log`,
+`monitor.csv`, `host-bench.txt`, and `scx.log`. The `scx.log` loader prints
+per-program BPF call counts and average runtime when
+`kernel.bpf_stats_enabled=1`.
 
 ## Trace capture
 
 ```bash
-SMP=2 HOG_CPU=0-15 HOGS=8 VCPU_PCPUS=2 TRACE_SECS=3 BOOT_WAIT=5 \
-  ./experiments/trace-cell.sh eevdf /tmp/scx-virt-trace-eevdf
-python3 experiments/analyze-trace.py /tmp/scx-virt-trace-eevdf/trace.txt --all
+sudo SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 TRACE_SECS=3 \
+  ./experiments/trace-cell.sh eevdf results/measured/trace-3s/eevdf
+python3 experiments/analyze-trace.py \
+  results/measured/trace-3s/eevdf/trace.txt --all
 ```
 
-KVM tracepoints emit no events under WSL2 nested KVM; the host
-`sched_switch` trace is the usable signal. The analyzer classifies by
-`CPU n/KVM` comm because ftrace uses the initial PID namespace.
+Trace occupancy uses `sched_switch`, `sched_waking`, and the KVM wakeup
+tracepoint. The analyzer classifies QEMU vCPU threads by their `CPU n/KVM`
+comm because ftrace uses the initial PID namespace.

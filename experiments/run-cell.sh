@@ -3,7 +3,7 @@
 # selected host scheduler (EEVDF, scx_virt, or an upstream sched_ext baseline).
 #
 # Usage:
-#   ./run-cell.sh <eevdf|cpuset|fifo|scx|vtime|simple|central|layered|lavd> <1x|2x|4x> <outdir>
+#   ./run-cell.sh <eevdf|cpuset|fifo|scx|simple|central|layered|lavd> <1x|2x|4x> <outdir>
 #
 # Environment:
 #   SMP=2                  guest vCPUs
@@ -12,7 +12,7 @@
 #   HOGS=8                 number of unpinned background hogs
 #   HOST_BENCH_SECS=0      optional host counter duration in seconds
 #   SCX_VIRT_ARGS=         extra arguments for the scx_virt loader
-#   GUEST_INIT=...         guest init script; defaults to init-latprobe.sh
+#   GUEST_MODE=latprobe    guest mode: check, interactive, latprobe, redis, spinlock
 #   NR_VMS=1               number of guest VMs (2 for multi-VM overcommit)
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
@@ -26,7 +26,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD="$ROOT/build"
 GUEST="$SCRIPT_DIR/guest"
 
-usage="usage: $0 <eevdf|cpuset|fifo|scx|vtime|simple|central|layered|lavd> <1x|2x|4x> <outdir>"
+usage="usage: $0 <eevdf|cpuset|fifo|scx|simple|central|layered|lavd> <1x|2x|4x> <outdir>"
 policy=${1:?$usage}
 load=${2:?$usage}
 out=${3:?$usage}
@@ -37,6 +37,24 @@ VCPU_PCPUS=${VCPU_PCPUS:-2}
 NR_VMS=${NR_VMS:-1}
 PIN_MODE=${PIN_MODE:-distinct}
 scx_virt_args=()
+layered_config() {
+	python3 - "$VCPU_PCPUS" "$(nproc)" "$1" <<'PYCFG'
+import json, sys
+vcpus, cpus, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+frac = vcpus / cpus
+config = [
+    {"name": "vcpu", "comment": f"vCPU threads get {vcpus}/{cpus} pCPUs",
+     "matches": [[{"CommPrefix": "CPU"}]],
+     "kind": {"Grouped": {"util_range": [0.0, 1.0],
+              "cpus_range_frac": [frac, frac], "slice_us": 500,
+              "preempt": True, "growth_algo": "CpuSetSpread"}}},
+    {"name": "host", "comment": "host load and everything else",
+     "matches": [[]], "kind": {"Open": {"slice_us": 500}}},
+]
+open(out, "w").write(json.dumps(config, indent=2) + "\n")
+PYCFG
+}
+
 if [[ -n "${SCX_VIRT_ARGS:-}" ]]; then
 	read -r -a scx_virt_args <<<"$SCX_VIRT_ARGS"
 fi
@@ -47,7 +65,7 @@ if [[ "$PIN_MODE" == distinct && "$SMP" -ne "$VCPU_PCPUS" ]]; then
 fi
 
 case "$policy" in
-eevdf | cpuset | fifo | scx | vtime | simple | central | layered | lavd) ;;
+eevdf | cpuset | fifo | scx | simple | central | layered | lavd) ;;
 *)
 	echo "unknown policy: $policy" >&2
 	exit 2
@@ -75,7 +93,6 @@ cg=/sys/fs/cgroup/scx-virt-host
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
 	pkill -x scx_virt 2>/dev/null || true
-	pkill -x vcpu_vtime 2>/dev/null || true
 	pkill -x scx_simple 2>/dev/null || true
 	pkill -x scx_central 2>/dev/null || true
 	pkill -x scx_layered 2>/dev/null || true
@@ -94,7 +111,6 @@ cleanup() {
 trap cleanup EXIT
 
 pkill -x scx_virt 2>/dev/null || true
-pkill -x vcpu_vtime 2>/dev/null || true
 pkill -x scx_simple 2>/dev/null || true
 pkill -x scx_central 2>/dev/null || true
 pkill -x scx_layered 2>/dev/null || true
@@ -127,8 +143,7 @@ fi
 if [[ "$policy" == layered || "$policy" == lavd ]]; then
 	if [[ "$policy" == layered ]]; then
 		bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-		python3 "$SCRIPT_DIR/gen-layered-config.py" \
-			--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+		layered_config "$out/scx_layered.json"
 		bin_args=("f:$out/scx_layered.json")
 	else
 		bin=${SCX_LAVD_BIN:-$ROOT/third_party/scx/target/release/scx_lavd}
@@ -156,7 +171,7 @@ fi
 if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
 fi
-(cd "$GUEST" && ./build-initramfs.sh "${GUEST_INIT:-init-latprobe.sh}" >/dev/null)
+(cd "$GUEST" && GUEST_MODE="${GUEST_MODE:-latprobe}" ./build-initramfs.sh >/dev/null)
 if ((NR_VMS > 1)); then
 	: >"$out/vcpu_tids.txt"
 	for ((vm = 0; vm < NR_VMS; vm++)); do
@@ -166,7 +181,7 @@ if ((NR_VMS > 1)); then
 		qpids+=("$qpid")
 		guest_logs+=("$GUEST/guest-$vm.log")
 		sleep 1
-		python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp-$vm.sock" \
+		python3 "$GUEST/qmp.py" cpus "$GUEST/qmp-$vm.sock" \
 			>"$out/vcpu_tids-$vm.txt"
 		cat "$out/vcpu_tids-$vm.txt" >>"$out/vcpu_tids.txt"
 		while read -r cpu tid _; do
@@ -178,7 +193,7 @@ if ((NR_VMS > 1)); then
 		done <"$out/vcpu_tids-$vm.txt"
 	done
 	for ((vm = 0; vm < NR_VMS; vm++)); do
-		python3 "$GUEST/qmp-cont.py" "$GUEST/qmp-$vm.sock" >/dev/null
+		python3 "$GUEST/qmp.py" cont "$GUEST/qmp-$vm.sock" >/dev/null
 	done
 	cat "$out/vcpu_tids.txt"
 	while read -r _cpu tid _; do
@@ -191,7 +206,7 @@ else
 	qpids=("$qpid")
 	guest_logs=("$GUEST/guest.log")
 	sleep 1
-	python3 "$GUEST/qmp-cpus.py" "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
+	python3 "$GUEST/qmp.py" cpus "$GUEST/qmp.sock" >"$out/vcpu_tids.txt"
 	cat "$out/vcpu_tids.txt"
 	while read -r cpu tid _; do
 		comm=$(cat "/proc/$tid/comm" 2>/dev/null || true)
@@ -202,7 +217,7 @@ else
 	done <"$out/vcpu_tids.txt"
 
 	# QEMU resets vCPU affinity when the VM starts, so continue first and pin after.
-	python3 "$GUEST/qmp-cont.py" "$GUEST/qmp.sock" >/dev/null
+	python3 "$GUEST/qmp.py" cont "$GUEST/qmp.sock" >/dev/null
 
 	# Default: 1:1 pin each vCPU to a distinct pCPU.
 	# PIN_MODE=share: put every vCPU on CPUs 0-1 (M:N, for 4-vCPU tests).
@@ -255,8 +270,7 @@ if [[ "$policy" == lavd ]]; then
 	bin_args=()
 elif [[ "$policy" == layered ]]; then
 	bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered}
-	python3 "$SCRIPT_DIR/gen-layered-config.py" \
-		--vcpus "$VCPU_PCPUS" --cpus "$(nproc)" >"$out/scx_layered.json"
+	layered_config "$out/scx_layered.json"
 	bin_args=("f:$out/scx_layered.json")
 fi
 
@@ -280,8 +294,7 @@ if [[ "$policy" == lavd || "$policy" == layered ]]; then
 elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset && "$policy" != fifo ]]; then
 	case "$policy" in
 	scx) bin="$BUILD/scx_virt" ;;
-	vtime) bin="$BUILD/vcpu_vtime" ;;
-	simple) bin=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple} ;;
+		simple) bin=${SCX_SIMPLE_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_simple} ;;
 	layered) bin=${SCX_LAYERED_BIN:-$ROOT/third_party/scx/target/release/scx_layered} ;;
 	central) bin=${SCX_CENTRAL_BIN:-/lib/modules/$(uname -r)/build/tools/sched_ext/build/bin/scx_central} ;;
 	esac
@@ -292,7 +305,6 @@ elif [[ "$scheduler_started" -eq 0 && "$policy" != eevdf && "$policy" != cpuset 
 
 	case "$policy" in
 	scx) bin_args=("${scx_virt_args[@]}") ;;
-	vtime) bin_args=("$out/vcpu_tids.txt") ;;
 	simple) bin_args=() ;;
 
 	central) bin_args=(-c "${CENTRAL_CPU:-15}") ;;

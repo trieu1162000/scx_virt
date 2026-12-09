@@ -1,202 +1,124 @@
 # Artifact guide
 
-This repository is the artifact for `scx_virt`. It contains the scheduler, the
-guest image builder, the A/B harness, the trace capture, the measured data, and
-the analysis scripts. There is no separate artifact bundle.
+The artifact contains the `scx_virt` sched_ext policy, its userspace loader,
+the guest image builder, the Raspberry Pi runner, trace capture, and the
+curated measurement set.
 
-**Artifact status:** research prototype. The reported numbers are local
-WSL2/nested-KVM measurements. The guide
-targets the *Functional* badge: a reviewer can build the policy, load it, run
-one cell, and inspect the result. A full *Reproduced* run requires a host with
-`sched_ext`, KVM, and enough spare pCPUs; the overcommit case is a documented
-negative result.
+## 1. Requirements
 
-## 1. Claims and experiments
+- Linux 6.12+ with `CONFIG_SCHED_CLASS_EXT`, KVM, BTF, and KVM tracepoints.
+- `clang`, `bpftool`, `libbpf`, `pkg-config`, `qemu-system-aarch64` on the
+  Raspberry Pi 4 host.
+- Root access for QEMU, sched_ext, and ftrace.
+- `pdflatex`, `pdftocairo`, and `pdftoppm` for figure regeneration.
 
-| Claim | Experiment | Command | Expected result |
-|---|---|---|---|
-| Host work on a vCPU pCPU inflates tail latency | EEVDF 4× vs `scx_virt` | `make exp-smoke` | EEVDF p99/vCPU0 wait materially higher than `scx_virt` |
-| Generic sched_ext does not distinguish vCPUs | `scx_simple` 4× | `make exp-main` | p99 at least as bad as EEVDF |
-| A tuned layered vCPU layer narrows the gap | `scx_layered` 4× | `make exp-main` | p99 below EEVDF, above `scx_virt` |
-| KVM wakeup credit changes overcommit latency | `scx_virt` 4 vCPU / 2 pCPU | `make exp-overcommit` | compare p99 and boot completion with EEVDF and cpuset |
-| True overcommit remains a latency challenge | 4 vCPU / 2 pCPU | `make exp-overcommit` | boots complete; p99 above controls in the current prototype |
-
-The quantitative sanity ranges are in
-[`../results/expected/README.md`](../results/expected/README.md). The reference measurement set is in
-[`../results/measured/2026-12-06-final/`](../results/measured/2026-12-06-final/).
-
-## 2. Test environment
-
-The reported measurements were collected on this stack:
-
-| Layer | Configuration |
-|---|---|
-| L0 | Windows 11 build 26300.9974, Hyper-V virtualization |
-| L1 | WSL2 Ubuntu 26.04.1 LTS, kernel 6.18.54.1-microsoft-standard-WSL2+, 16 logical CPUs (AMD Ryzen 7 5800H, 8C/16T), 1 NUMA node |
-| L2 | Alpine 6.12.115-virt guest, 2 vCPUs, 1 GiB RAM, QEMU 10.2.1 |
-| Toolchain | clang 21.1.8, bpftool 7.7.0, libbpf 1.6.3, pkg-config |
-| Host scheduler | `CONFIG_SCHED_CLASS_EXT=y`; `/sys/kernel/sched_ext/state` present |
-| Guest workload | `latprobe` 10 s: 1 ms absolute wakeup on vCPU0, CPU-bound loop on vCPU1 |
-
-Nested KVM is L2 on top of L1; the Windows host is uncontrolled. This is why
-the results are scoped to this testbed. The exact recorded environment is in
-[`../results/measured/2026-12-06-final/env.txt`](../results/measured/2026-12-06-final/env.txt).
-
-## 3. Resource budget
-
-| Step | Approximate time | Disk |
-|---|---:|---:|
-| `make` + `make check` | < 2 min | < 20 MB |
-| Guest rootfs + kernel download | 1–3 min (network) | ~100 MB |
-| `make exp-smoke` (2 cells) | 3–5 min | < 10 MB |
-| `make exp-main` (12 cells) | 5–10 min | ~5 MB |
-| `make exp-trace` (3 cells) | 2–4 min | ~50 MB temporary ftrace buffers |
-| `make exp-overcommit` (3 cells) | 3–5 min | < 10 MB |
-| `scx_layered` baseline build | 5–20 min (Rust release) | ~1–2 GB in `third_party/` |
-
-All runs need root. The guest image needs `gcc` for the static `latprobe`
-binary, `cpio`, `gzip`, `qemu-system-x86_64`, and `curl`.
-
-## 4. Host setup
-
-Install the build and VM dependencies on the L1 host. On Debian/Ubuntu:
-
-```bash
-sudo apt update
-sudo apt install -y clang llvm libbpf-dev libelf-dev zlib1g-dev \
-  bpftool pkg-config qemu-system-x86 make gcc cpio gzip curl python3
-```
-
-Check the kernel prerequisites:
+Check the host:
 
 ```bash
 test -e /sys/kernel/sched_ext/state && cat /sys/kernel/sched_ext/state
 test -r /sys/kernel/btf/vmlinux && echo BTF-ok
 test -e /dev/kvm && echo KVM-ok
+test -e /sys/kernel/tracing/events/kvm/kvm_vcpu_wakeup/enable
 ```
 
-The kernel config fragment is [`../kernel.config`](../kernel.config). If
-`sched_ext` is missing, the build still succeeds but the scheduler cannot load.
+Set the CPU governor to `performance` before measurements.
 
-## 5. Build
+## 2. Build
 
 ```bash
-make          # build/scx_virt
-make check    # shellcheck/bash -n/py_compile; no root required
+make
+make check
+python3 tests/check-public.py
 ```
 
-The build compiles BPF C with clang, generates a skeleton with bpftool,
-and links the loader against libbpf. The `vcpu_vtime` comparison loader
-is available through `make build/vcpu_vtime`. `vmlinux.h` is generated
-from the running kernel's BTF and is not committed.
+`make` generates `build/scx_virt.skel.h` from the running kernel BTF and links
+`build/scx_virt`. The loader attaches the two KVM hooks before the struct_ops
+map.
 
-## 6. Guest image
+## 3. Guest image
 
 ```bash
 cd experiments/guest
-./build-rootfs.sh          # Alpine minirootfs + pinned vmlinuz-virt
-./build-initramfs.sh init-latprobe.sh
-cd ../..
+./build-rootfs.sh
+GUEST_MODE=latprobe ./build-initramfs.sh
 ```
 
-`build-rootfs.sh` verifies the SHA-256 of the netboot kernel used for the
-reported runs. `build-initramfs.sh` builds a static `latprobe` and packs the
-initramfs. The QEMU launch is in `experiments/guest/start-guest.sh`.
+`GUEST_MODE` selects one mode in `init.sh`:
 
-## 7. Minimal functional test
+- `check`: verify sched_ext, BTF, KVM, and the wakeup tracepoint.
+- `latprobe`: latency thread on vCPU0 and throughput loop on vCPU1.
+- `redis`: Redis server on vCPU0 and `redis-benchmark` on vCPU1.
+- `spinlock`: WFE-based spinlock stress on all guest vCPUs.
+- `interactive`: initramfs shell.
+
+The guest rootfs includes `latprobe`, `spinlock`, Redis, and `taskset`.
+
+## 4. One cell
 
 ```bash
-sudo make exp-smoke
+sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 \
+  HOG_CPU=0-3 HOGS=4 \
+  ./experiments/run-cell.sh scx 4x results/measured/2026-12-09-rpi4/shared-2vcpu/run
 ```
 
-This builds the policy, boots the guest, pins the vCPUs, runs EEVDF and
-`scx_virt` at 4× load, and prints a summary table. It writes
-`results/measured/<date>-local/smoke/`. Expected: both cells print a `LAT` and
-`THR` line; `scx_virt` should show a much lower p99 and vCPU0 wait than EEVDF
-on a host with spare pCPUs.
-
-If the guest does not boot or QEMU cannot open `/dev/kvm`, fix the host setup
-before running the full matrix.
-
-## 8. Full experiments
+For two VMs:
 
 ```bash
-# Build the optional baselines first.
-python3 experiments/build-scx-simple.py   # patches the kernel tree in place
-./experiments/build-scx-layered.sh        # pinned scx v1.1.5, Rust toolchain
-
-sudo make exp-main        # 4 policies x 3 reps at 4x
-sudo make exp-trace       # EEVDF, scx_virt, layered placement traces
-sudo make exp-overcommit  # 4 vCPU / 2 pCPU negative test
+sudo GUEST_MODE=spinlock SMP=3 NR_VMS=2 VCPU_PCPUS=2 PIN_MODE=share \
+  HOG_CPU=0-3 HOGS=4 \
+  ./experiments/run-cell.sh scx 4x results/measured/2026-12-09-rpi4/overcommit-2vm-spinlock/run
 ```
 
-`exp-main` writes one directory per run under
-`results/measured/<date>-local/main/`, then `summary.csv` and `summary.md`.
-`exp-trace` writes ftrace windows and per-policy occupancy summaries.
-`exp-overcommit` is expected to fail for `scx_virt`; the driver continues and
-keeps the raw logs.
+Each run writes:
 
-To use a different output root:
+```text
+vcpu_tids.txt   QMP vCPU index and host TID
+affinity.txt    pinning evidence
+guest.log       serial console
+monitor.csv     sampled schedstat wait/run
+host-bench.txt  optional host counter
+scx.log         loader output and BPF runtime counters
+```
+
+## 5. Profiles and traces
+
+Profiles are in `experiments/configs/`:
+
+- `rpi4-4c.env`: four-core Raspberry Pi 4.
+- `cloudlab-32c.env`: 32-core x86_64 CloudLab host.
+
+The trace harness runs a three-second window:
 
 ```bash
-sudo OUT=/tmp/scx-virt-runs REPS=5 make exp-main
+sudo SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 TRACE_SECS=3 \
+  ./experiments/trace-cell.sh scx results/measured/2026-12-09-rpi4/trace-3s/scx
+python3 experiments/analyze-trace.py results/measured/2026-12-09-rpi4/trace-3s/scx/trace.txt --all
 ```
 
-## 9. Expected results and tolerance
-
-See [`../results/expected/README.md`](../results/expected/README.md). The
-ordering is the claim; absolute values depend on the host. The reference medians
-and per-run ranges are in
-[`../results/measured/2026-12-06-final/README.md`](../results/measured/2026-12-06-final/README.md).
-Do not rewrite the expected file to match a different machine; report the
-measured value and the deviation.
-
-## 10. Analysis
+## 6. Analysis
 
 ```bash
-# One run.
-python3 experiments/analyze-cell.py results/measured/<date>-local/main/scx-4x-r1
-
-# Recompute the table from committed data.
-python3 experiments/summarize.py --table results/measured/2026-12-06-final/raw
-
-# Trace occupancy.
-python3 experiments/analyze-trace.py <trace-dir>/trace.txt --all
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/shared-2vcpu
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/overcommit-4v-spinlock
 ```
 
-## 11. Troubleshooting
+`summarize.py` reports medians, p25–p75 IQR, and a two-sided Mann-Whitney
+normal approximation against EEVDF. Raw logs and per-run summaries are kept
+under `results/measured/2026-12-09-rpi4/`.
 
-| Symptom | Likely cause | Fix |
+## 7. Troubleshooting
+
+| Symptom | Cause | Fix |
 |---|---|---|
-| `scheduler binary not executable` | baseline not built or wrong path | run the baseline build; set `SCX_SIMPLE_BIN` / `SCX_LAYERED_BIN` |
-| `scx_virt failed to attach` | `sched_ext` disabled, or policy rejected | check `dmesg`, `/sys/kernel/sched_ext/state`, and the verifier log |
-| `QMP TID ... expected CPU n/KVM` | stale QEMU/QMP socket or thread naming | `start-guest.sh` removes stale files; use QEMU 10.2+ with `debug-threads=on` |
-| guest does not boot | no `/dev/kvm`, missing kernel/initramfs, or `SMP` too high | check `experiments/guest/guest.log`; rebuild the image |
-| ftrace is empty | tracing not mounted or permissions | run as root; check `/sys/kernel/tracing` |
-| overcommit `scx_virt` hangs | known negative result | use the negative test; do not treat it as a solved case |
+| `scheduler binary not executable` | baseline missing or wrong path | build the baseline or set `SCX_LAYERED_BIN` / `SCX_LAVD_BIN` |
+| `scx_virt failed to attach` | sched_ext disabled or verifier error | inspect `dmesg` and `scx.log` |
+| guest does not boot | no KVM, missing image, or invalid `SMP` | check `/dev/kvm` and `guest.log` |
+| trace is empty | tracing not mounted or no permission | run as root and check `/sys/kernel/tracing` |
+| FIFO spinlock cell does not finish | measured RT starvation | keep the timeout as a negative result |
 
-## 12. Cleanup
+## 8. Scope
 
-```bash
-sudo pkill -x scx_virt
-sudo pkill -f qemu-system-x86
-cat /sys/kernel/sched_ext/state
-```
-
-The harness has an `EXIT` trap that kills QEMU, the scheduler, and hogs. If a
-run is interrupted with `SIGKILL`, clean up manually.
-
-## 13. Limitations
-
-Evidence is scoped to a single WSL2 nested-KVM host (`n = 3` at 4×, `n = 1` at
-1×/2×), `taskset`-based host load, a single tuned `scx_layered` configuration,
-QEMU-specific `CPU n/KVM` discovery, and non-overcommitted vCPU topologies
-(`m <= k`). See [`evaluation.md`](evaluation.md) for the full threats-to-validity
-analysis and overcommit negative result.
-
-## 14. License and citation
-
-Code is GPL-2.0-only; documentation is CC BY-SA 4.0. See
-[`../LICENSE`](../LICENSE) and [`../CITATION.cff`](../CITATION.cff). For an
-archival DOI, create a GitHub release and archive it with Zenodo; the
-repository alone is not an ACM “Available” artifact.
+The evaluated host is a four-core Raspberry Pi 4. The two-vCPU shared cell
+and four-vCPU overcommit cell show the intended wakeup-credit behavior. The
+two-VM cell keeps both guests running but does not match EEVDF host capacity.
+The artifact does not claim production readiness or multi-tenant fairness.

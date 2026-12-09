@@ -1,7 +1,0 @@
-    PID     TID PSR %CPU COMMAND
-  63805   63805   6  0.9 qemu-system-x86
-  63805   63806   7  0.0 call_rcu
-  63805   63807  10  0.0 IO mon_iothread
-  63805   63808   0  5.8 CPU 0/KVM
-  63805   63809   1  0.0 CPU 1/KVM
-  63805   63827   1  0.0 kvm-nx-lpage-re

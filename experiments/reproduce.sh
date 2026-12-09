@@ -13,8 +13,8 @@
 #   OUT=...        output root (default: results/measured/<date>-local)
 #   REPS=3         repetitions for the main cells
 #   BUILD=1        build the scheduler before running (default: 1)
-#   PROFILE=...    config under experiments/configs (default: main-cell;
-#                  use rpi4-4c on Raspberry Pi 4)
+#   PROFILE=...    config under experiments/configs (default: rpi4-4c;
+#                  use cloudlab-32c on CloudLab)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -22,7 +22,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT=${OUT:-$ROOT/results/measured/$(date +%F)-local}
 REPS=${REPS:-3}
 BUILD=${BUILD:-1}
-PROFILE=${PROFILE:-main-cell}
+PROFILE=${PROFILE:-rpi4-4c}
 
 # shellcheck disable=SC1090,SC1091
 source "$SCRIPT_DIR/configs/${PROFILE}.env"

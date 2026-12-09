@@ -22,8 +22,7 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
   CPU-bound guest thread on vCPU1.
 - Host load: `yes` processes, controlled by `HOGS` and `HOG_CPU`.
 
-The policy does not reserve pCPUs; pinning belongs to the harness. The C3a
-and C3b runs test overcommit (`m > k`) and keep both guests bootable. The
+The policy does not reserve pCPUs; pinning belongs to the harness. The four-vCPU and two-VM overcommit runs test overcommit (`m > k`) and keep both guests bootable. The
 directed-yield path closes the guest-throughput gap to EEVDF, cpuset, and the
 upstream sched_ext baselines in the two-VM cell, while host capacity remains
 below EEVDF and cpuset.
@@ -153,8 +152,6 @@ the local DSQ, and clears the flag. When an urgent receiver starts,
 ```text
 src/bpf/scx_virt.bpf.c      policy: KVM detection, vtime credit, yield donation
 src/loader/scx_virt.c       KVM hook attach, struct_ops attach/detach, counters
-src/bpf/vcpu_vtime.bpf.c    weighted-vtime comparison prototype
-src/loader/vcpu_vtime.c     loader for the comparison prototype
 ```
 
 Key BPF maps:
@@ -169,9 +166,7 @@ Key BPF maps:
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
 then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. With
 `kernel.bpf_stats_enabled=1`, the loader prints per-program call counts and
-average runtime for the KVM hooks and scheduler callbacks. The
-`vcpu_vtime` comparison loader is built explicitly with
-`make build/vcpu_vtime`.
+average runtime for the KVM hooks and scheduler callbacks.
 
 ## 6. Invariants and safety
 

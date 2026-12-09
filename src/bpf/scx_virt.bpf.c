@@ -10,8 +10,8 @@
  * by actual run time, so a saturated vCPU falls back to ordinary fair sharing
  * without a synthetic refill.
  *
- * This is a research prototype, not production code. The kprobe and tracepoint
- * are the only vCPU classification inputs; there is no guest or VMM change.
+ * This research prototype uses the kprobe and tracepoint as its only vCPU
+ * classification inputs; it does not require a guest or VMM change.
  */
 #include <scx_min.h>
 

@@ -51,19 +51,16 @@ build/%.skel.h: build/%.bpf.o
 build/scx_virt: src/loader/scx_virt.c build/scx_virt.skel.h
 	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
 
-build/vcpu_vtime: src/loader/vcpu_vtime.c build/vcpu_vtime.skel.h
-	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
-
 # Static checks that do not require root or a running sched_ext policy.
 check:
 	@if command -v shellcheck >/dev/null 2>&1; then \
-		shellcheck experiments/*.sh experiments/guest/*.sh experiments/tools/*.sh \
+		shellcheck experiments/*.sh experiments/guest/*.sh \
 			figures/*.sh tests/*.sh src/scripts/*.sh .githooks/commit-msg; \
 	else \
 		echo "shellcheck not installed; skipping shell lint"; \
 	fi
 	@python3 -m py_compile experiments/*.py experiments/guest/*.py tests/*.py
-	@bash -n experiments/*.sh experiments/guest/*.sh experiments/tools/*.sh figures/*.sh tests/*.sh .githooks/commit-msg
+	@bash -n experiments/*.sh experiments/guest/*.sh figures/*.sh tests/*.sh .githooks/commit-msg
 	@python3 tests/check-links.py
 	@python3 tests/check-public.py
 	@echo "static checks passed"

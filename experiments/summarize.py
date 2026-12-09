@@ -43,9 +43,9 @@ POLICY_NAMES = {
 
 def policy_of(path: Path) -> str:
     name = path.name.lower()
-    if "cmax250000" in name:
+    if "cmax250us" in name or "cmax250000" in name:
         return "scx_virt cmax250"
-    if "cmax1000000" in name:
+    if "cmax1000us" in name or "cmax1000000" in name:
         return "scx_virt cmax1000"
     if "no-wakeup" in name:
         return "scx_virt --no-wakeup"

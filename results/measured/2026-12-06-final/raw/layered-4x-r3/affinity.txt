@@ -1,6 +1,0 @@
-pid 63369's current affinity list: 0-15
-pid 63369's new affinity list: 0
-Cpus_allowed_list:	0
-pid 63370's current affinity list: 0-15
-pid 63370's new affinity list: 1
-Cpus_allowed_list:	1

@@ -40,7 +40,7 @@ default 500 µs credit is not a sharp optimum on this host.
 
 ## 3. Light-latency cell
 
-The guest runs only the latency thread; the host load and pinning match C1.
+The guest runs only the latency thread; the host load and pinning match the shared-2vcpu cell.
 
 | Policy | p99 median (µs) | p99 IQR (µs) | Host counter |
 |---|---:|---:|---:|
@@ -75,10 +75,9 @@ still competes on the same pCPUs.
 
 ## 5. Overcommit cells
 
-C3a is one four-vCPU guest on two pCPUs. C3b is two three-vCPU guests on two
-pCPUs. Values are guest spin iterations per ten seconds.
+The four-vCPU overcommit cell is one four-vCPU guest on two pCPUs. The two-VM overcommit cell is two three-vCPU guests on two pCPUs. Values are guest spin iterations per ten seconds.
 
-| Policy | C3a iterations | C3a host | C3b iterations | C3b host |
+| Policy | 4v spin iterations | 4v host | 2vM spin iterations | 2vM host |
 |---|---:|---:|---:|---:|
 | EEVDF | 3.39e6 | 7,254,879 | 3.60e6 | 6,755,818 |
 | cpuset | 2.98e6 | 4,497,816 | 3.53e6 | 4,300,615 |
@@ -88,9 +87,7 @@ pCPUs. Values are guest spin iterations per ten seconds.
 | scx_virt | 3.62e6 | 5,954,396 | 3.77e6 | 3,003,150 |
 | scx_virt `--no-yield` | 1.84e6 | 3,927,114 | 1.18e6 | 2,374,352 |
 
-The directed-yield path lifts C3a to 1.97× the no-yield ablation and above
-EEVDF. In C3b it detects all six vCPUs and reaches 3.77e6 iterations, above
-EEVDF, cpuset, the upstream sched_ext baselines, and no-yield. FIFO does not
+The directed-yield path lifts the four-vCPU cell to 1.97× the no-yield ablation and above EEVDF. In the two-VM cell it detects all six vCPUs and reaches 3.77e6 iterations, above EEVDF, cpuset, the upstream sched_ext baselines, and no-yield. FIFO does not
 complete a guest under this contention; its run is a measured timeout, not a
 missing sample.
 
@@ -124,11 +121,11 @@ therefore reports cost per call rather than a trace-only CPU percentage.
 ## 7. Limitations
 
 - One Raspberry Pi 4, one guest image, one host load generator.
-- FIFO C3a/C3b are timeouts; they are not included as successful samples.
+- FIFO overcommit cells are timeouts; they are not included as successful samples.
 - Redis with cpuset or FIFO has lower guest latency because the host load is
   confined away from the vCPU pCPUs. `scx_virt` trades that isolation for
   higher host throughput and sched_ext-visible vCPU credit.
-- C3b host capacity remains below EEVDF and cpuset even though guest
+- Two-VM host capacity remains below EEVDF and cpuset even though guest
   throughput is higher. The four-core host has little spare capacity for
   directed-yield donation to close both gaps simultaneously.
 - The trace occupancy is a three-second snapshot; it is not a full phase
@@ -143,12 +140,12 @@ The matrix is stored under
 Per-cell summaries are regenerated with:
 
 ```bash
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C1
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C2
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C2R
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C3A
-python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/C3B
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/shared-2vcpu
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/latency-only
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/redis-loopback
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/overcommit-4v-spinlock
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/overcommit-2vm-spinlock
 ```
 
-The W4 occupancy and BPF summaries are under
-[`results/measured/2026-12-09-rpi4/W4/`](../results/measured/2026-12-09-rpi4/W4/).
+The three-second trace and BPF summaries are under
+[`results/measured/2026-12-09-rpi4/trace-3s/`](../results/measured/2026-12-09-rpi4/trace-3s/).
