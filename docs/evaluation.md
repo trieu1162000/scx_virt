@@ -30,7 +30,7 @@ Two vCPUs on two pCPUs, four host hogs on CPUs 0–3.
 | scx_layered | 79.25 | 29823.20 | 27033.91–31964.52 | 0.009 | 95075.07 | 6,408,074 |
 | scx_lavd | 3262.92 | 8901.94 | 8407.56–9131.42 | 0.009 | 18009.18 | 6,712,255 |
 | scx_virt | 78.96 | 101.78 | 97.24–104.24 | 0.009 | 160.41 | 8,249,382 |
-| scx_virt `--no-wakeup` | 78.83 | 98.09 | 97.94–98.26 | 0.009 | 159.43 | 8,128,304 |
+| scx_virt `--no-wakeup` | 2143.04 | 6990.29 | 6933.24–7060.48 | 0.009 | 7999.37 | 8,612,379 |
 | scx_virt cmax250 | 78.98 | 98.07 | 96.39–99.72 | 0.009 | 180.15 | 7,907,578 |
 | scx_virt cmax1000 | 78.85 | 100.64 | 100.44–102.98 | 0.009 | 166.85 | 8,370,979 |
 
@@ -41,7 +41,9 @@ not a capacity comparison. The credit sweeps remain within a few
 microseconds. `--no-wakeup` disables the full `SCX_ENQ_WAKEUP` credit, the
 `select_cpu` idle boost, and the KVM wakeup tracepoint half-credit; it does
 not disable directed-yield donation. The sweep is therefore a wakeup-credit
-ablation, not a directed-yield ablation.
+ablation, not a directed-yield ablation. Removing wakeup credit raises the
+median p99 from 101.78 to 6990.29 µs, confirming that the default policy's
+tail-latency result depends on the wakeup-credit path.
 
 ## 3. Light-latency cell
 
@@ -95,15 +97,15 @@ spin iterations per ten seconds.
 | FIFO | no guest result | 4,221,463 | no guest result | 4,370,692 |
 | scx_layered | 1.49e6 | 6,154,882 | 1.89e6 | 6,032,706 |
 | scx_lavd | 1.60e6 | 2,824,296 | 2.07e6 | 2,910,135 |
-| scx_virt | 3.62e6 | 5,954,396 | 7.54e6 | 2,925,438 |
+| scx_virt | 4.16e6 | 7,436,948 | 8.11e6 | 6,502,104 |
 | scx_virt `--no-yield` | 1.84e6 | 3,927,114 | 2.39e6 | 2,374,352 |
 
-The four-vCPU directed-yield result is 1.97× the no-yield ablation and above
+The four-vCPU directed-yield result is 2.27× the no-yield ablation and above
 EEVDF's median. The two-VM cell detects all six vCPUs and has a higher median
-total than EEVDF, but the five `scx_virt` runs range from 3.2e6 to 7.7e6 and
-two of five are below the EEVDF median; the host counter is 2.93M versus
-6.76M for EEVDF. FIFO produced no guest result in five runs; the serial
-console stops during boot, and the cause was not isolated.
+total than EEVDF; its five runs range from 7.32e6 to 8.16e6 and are all above
+the EEVDF median. Its host counter is 6.50M versus 6.76M for EEVDF. FIFO
+produced no guest result in five runs; the serial console stops during boot,
+and the cause was not isolated.
 
 ## 6. Trace occupancy and BPF cost
 
@@ -139,8 +141,7 @@ decomposition.
 - One four-core Raspberry Pi 4, one Alpine ARM64 guest, one host load
   generator, and no x86_64, SMT, or multi-tenant run.
 - Five runs per cell; p-values use a normal approximation and sit at the
-  minimum non-zero value for complete separation. The two-VM spinlock runs
-  are bimodal, so the median is not a full distribution summary.
+  minimum non-zero value for complete separation.
 - The host counter is one unpinned Python thread, not aggregate capacity.
   cpuset confines the counter to two host CPUs and the other policies do not,
   so raw host-counter comparisons are not normalized by allowed CPU set.

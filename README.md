@@ -49,12 +49,11 @@ Two-VM spinlock cell (median of the sum of both guests):
 | cpuset | 7.04e6 | 4,300,615 |
 | `scx_layered` | 1.89e6 | 6,032,706 |
 | `scx_lavd` | 2.07e6 | 2,910,135 |
-| **`scx_virt`** | **7.54e6** | **2,925,438** |
+| **`scx_virt`** | **8.11e6** | **6,502,104** |
 | `scx_virt --no-yield` | 2.39e6 | 2,374,352 |
 
-The two-VM median hides a bimodal result: `scx_virt` runs range from
-3.2e6 to 7.7e6 iterations, and two of five runs are below the EEVDF median;
-its host counter remains below EEVDF and cpuset. The Redis cell reaches
+The five `scx_virt` runs range from 7.32e6 to 8.16e6 iterations, all above
+the EEVDF median. Its host counter is below EEVDF but above cpuset. The Redis cell reaches
 14.51 ms p99 and 107,600 requests/s; cpuset reaches 5.62 ms and 205,400
 requests/s. The raw host counter is a single-thread loop, not aggregate host
 capacity. FIFO runs produced no guest result in the overcommit cells.
