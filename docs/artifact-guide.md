@@ -48,7 +48,7 @@ GUEST_MODE=latprobe ./build-initramfs.sh
 - `check`: verify sched_ext, BTF, KVM, and the wakeup tracepoint.
 - `latprobe`: latency thread on vCPU0 and throughput loop on vCPU1.
 - `redis`: Redis server on vCPU0 and `redis-benchmark` on vCPU1.
-- `spinlock`: WFE-based spinlock stress on all guest vCPUs.
+- `spinlock`: architecture-independent spinlock stress (`wfe` on aarch64, `pause` on x86_64) on all guest vCPUs.
 - `interactive`: initramfs shell.
 
 The guest rootfs includes `latprobe`, `spinlock`, Redis, and `taskset`.
@@ -67,6 +67,18 @@ For two VMs:
 sudo GUEST_MODE=spinlock SMP=3 NR_VMS=2 VCPU_PCPUS=2 PIN_MODE=share \
   HOG_CPU=0-3 HOGS=4 \
   ./experiments/run-cell.sh scx 4x /tmp/scx-virt/overcommit-2vm-spinlock/scx-r1
+```
+
+Wakeup-credit and directed-yield ablations use the loader arguments:
+
+```bash
+sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
+  SCX_VIRT_ARGS=--no-wakeup \
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-no-wakeup-r1
+
+sudo GUEST_MODE=spinlock SMP=4 VCPU_PCPUS=2 PIN_MODE=share HOG_CPU=0-3 HOGS=4 \
+  SCX_VIRT_ARGS=--no-yield \
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/overcommit-4v-spinlock/scx-no-yield-r1
 ```
 
 Each run writes:

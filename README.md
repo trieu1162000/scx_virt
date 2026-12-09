@@ -58,6 +58,18 @@ the EEVDF median. Its host counter is below EEVDF but above cpuset. The Redis ce
 requests/s. The raw host counter is a single-thread loop, not aggregate host
 capacity. FIFO runs produced no guest result in the overcommit cells.
 
+Four-vCPU spinlock cell:
+
+| Policy | SPIN iterations | Host counter |
+|---|---:|---:|
+| EEVDF | 3.39e6 | 7,254,879 |
+| **`scx_virt`** | **4.16e6** | **7,436,948** |
+| `scx_virt --no-yield` | 1.84e6 | 3,927,114 |
+
+The directed-yield path raises the four-vCPU median above EEVDF and 2.27×
+above the no-yield ablation. The wakeup-credit ablation on the shared cell
+raises p99 from **101.78 µs** to **6990.29 µs**, showing that the default
+latency result depends on the wakeup-credit path.
 
 ## Repository layout
 
