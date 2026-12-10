@@ -4,6 +4,8 @@
 
 Measurements use a Raspberry Pi 4 Model B with four cores, 4 GB RAM, Linux
 6.12.112 with `sched_ext`, BTF, and KVM tracepoints, and an Alpine ARM64 guest.
+The policy is parameterized by the runtime host CPU count; this evaluated host
+has `N=4`, and the BPF maps support CPU IDs below `MAX_CPUS=256`.
 The host uses the `performance` governor. Each cell has five runs. The
 committed run logs do not record a per-run interleaving order, and
 `experiments/reproduce.sh` is a grouped subset rather than an ABBA
@@ -138,8 +140,10 @@ decomposition.
 
 ## 7. Limitations
 
-- One four-core Raspberry Pi 4, one Alpine ARM64 guest, one host load
-  generator, and no x86_64, SMT, or multi-tenant run.
+- One four-core Raspberry Pi 4 (`N=4`), one Alpine ARM64 guest, one host load
+  generator, and no x86_64, SMT, or multi-tenant run. The policy is
+  parameterized by runtime `N`; `MAX_CPUS=256` is the current implementation
+  bound.
 - Five runs per cell; p-values use a normal approximation and sit at the
   minimum non-zero value for complete separation.
 - The host counter is one unpinned Python thread, not aggregate capacity.

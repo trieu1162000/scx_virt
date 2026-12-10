@@ -125,8 +125,10 @@ grouped subset, not a full ABBA reconstruction.
 
 ## Scope and limitations
 
-The measured scope is one four-core Raspberry Pi 4, one guest image, and one
-host load generator. See
+The policy uses the runtime host CPU count `N`; the measured host is a
+four-core Raspberry Pi 4 (`N=4`), and the BPF maps support CPU IDs below
+`MAX_CPUS=256`. The measured scope is one guest image and one host load
+generator. See
 [`docs/evaluation.md`](docs/evaluation.md#7-limitations) for the complete
 limitations and non-production scope.
 
