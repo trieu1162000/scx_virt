@@ -34,7 +34,7 @@
                             <b>scx_virt:</b> Host-Only vCPU-Aware <code>sched_ext</code> Baseline
                         </h1>
                         <p class="is-size-5 publication-subtitle">
-                            Open sched_ext artifact &middot; Host-loaded shared VMs &middot; Raspberry Pi 4
+                            Open sched_ext artifact &middot; Host-loaded shared VMs
                         </p>
                         <div class="publication-links">
                             <span class="link-block">
@@ -296,7 +296,61 @@
                         <b>scx_virt</b> reduces p99 by about 97% from EEVDF. The raw host counter is
                         close to EEVDF, while cpuset confines the counter to two host CPUs. The
                         <code>--no-wakeup</code> ablation raises p99 to 6990.29&nbsp;&micro;s; directed
-                        yield remains enabled. cpuset and FIFO remain lower on guest latency.
+                        yield remains enabled. <b>scx_virt</b> is 3.5&times; lower than cpuset
+                        (352.11&nbsp;&micro;s) and about 10&nbsp;&micro;s above FIFO
+                        (91.43&nbsp;&micro;s) on p99.
+                    </p>
+
+                    <p class="table-caption">
+                        <b>Light-latency cell (<code>--no-thr</code>).</b> The guest runs only the
+                        1&nbsp;ms wakeup thread; host load and pinning match the shared cell.
+                    </p>
+                    <div class="table-container">
+                        <table class="booktabs-table" aria-label="Light-latency p99 and host counter">
+                            <thead>
+                                <tr>
+                                    <th>Policy</th>
+                                    <th class="has-text-right">p99 median (&micro;s)</th>
+                                    <th class="has-text-right">Host counter</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>EEVDF</td>
+                                    <td class="has-text-right">1773.35</td>
+                                    <td class="has-text-right">8,716,482</td>
+                                </tr>
+                                <tr>
+                                    <td>cpuset</td>
+                                    <td class="has-text-right">83.76</td>
+                                    <td class="has-text-right">5,458,177</td>
+                                </tr>
+                                <tr>
+                                    <td>FIFO</td>
+                                    <td class="has-text-right">87.80</td>
+                                    <td class="has-text-right">8,721,489</td>
+                                </tr>
+                                <tr>
+                                    <td><code>scx_layered</code></td>
+                                    <td class="has-text-right">13591.96</td>
+                                    <td class="has-text-right">7,216,365</td>
+                                </tr>
+                                <tr>
+                                    <td><code>scx_lavd</code></td>
+                                    <td class="has-text-right">8076.83</td>
+                                    <td class="has-text-right">7,206,903</td>
+                                </tr>
+                                <tr class="highlight-row">
+                                    <td><b>scx_virt</b></td>
+                                    <td class="has-text-right"><b>100.81</b></td>
+                                    <td class="has-text-right"><b>8,666,609</b></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-note">
+                        cpuset (83.76&nbsp;&micro;s) and FIFO (87.80&nbsp;&micro;s) are lower than
+                        <b>scx_virt</b> (100.81&nbsp;&micro;s); EEVDF is 1773.35&nbsp;&micro;s.
                     </p>
 
                     <p class="table-caption">
@@ -450,17 +504,17 @@
                         <img src="assets/figures/trace.svg"
                             alt="Shared host-hog occupancy and 4v/2p spinlock throughput">
                         <p class="figure-caption">
-                            <b>Figure 4. Occupancy and overcommit.</b> (a) Three-second shared-cell
-                            occupancy: host hogs remain on the vCPU pCPUs, so the policy changes
-                            scheduling priority rather than reserving CPUs. (b) Four-vCPU/two-pCPU
-                            spinlock throughput: median 4.16e6 iterations, above EEVDF and the no-yield
-                            ablation.
+                            <b>Figure 4. Occupancy and overcommit.</b> (a) Three-second host-hog share:
+                            host hogs remain on the vCPU-pinned pCPUs (12&ndash;55%), so the policy
+                            changes scheduling priority rather than statically isolating CPUs.
+                            (b) Both overcommit cells: 4v/2p and 2-VM × 3v spinlock throughput; FIFO
+                            produced no guest result.
                         </p>
                     </div>
 
                     <p class="table-caption">
-                        <b>Table 4. Three-second trace occupancy.</b> One snapshot, not a phase
-                        decomposition.
+                        <b>Table 4. Three-second trace occupancy.</b> Both vCPU and host-hog share
+                        are shown for the vCPU-pinned pCPUs; one snapshot, not a phase decomposition.
                     </p>
                     <div class="table-container">
                         <table class="booktabs-table" aria-label="Per-pCPU occupancy during trace">
@@ -468,40 +522,75 @@
                                 <tr>
                                     <th>Policy</th>
                                     <th class="has-text-right">pCPU0 vCPU</th>
+                                    <th class="has-text-right">pCPU0 hog</th>
                                     <th class="has-text-right">pCPU1 vCPU</th>
-                                    <th class="has-text-right">pCPU2 host</th>
-                                    <th class="has-text-right">pCPU3 host</th>
+                                    <th class="has-text-right">pCPU1 hog</th>
+                                    <th class="has-text-right">pCPU2 hog</th>
+                                    <th class="has-text-right">pCPU3 hog</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td>EEVDF</td>
                                     <td class="has-text-right">87.7%</td>
+                                    <td class="has-text-right">12.1%</td>
                                     <td class="has-text-right">71.0%</td>
+                                    <td class="has-text-right">29.0%</td>
                                     <td class="has-text-right">100.0%</td>
                                     <td class="has-text-right">99.8%</td>
                                 </tr>
                                 <tr>
                                     <td><code>scx_layered</code></td>
                                     <td class="has-text-right">64.6%</td>
+                                    <td class="has-text-right">35.3%</td>
                                     <td class="has-text-right">71.5%</td>
+                                    <td class="has-text-right">28.5%</td>
                                     <td class="has-text-right">99.8%</td>
                                     <td class="has-text-right">99.6%</td>
                                 </tr>
                                 <tr>
                                     <td><code>scx_lavd</code></td>
                                     <td class="has-text-right">64.2%</td>
+                                    <td class="has-text-right">35.7%</td>
                                     <td class="has-text-right">58.8%</td>
+                                    <td class="has-text-right">41.2%</td>
                                     <td class="has-text-right">99.9%</td>
                                     <td class="has-text-right">99.6%</td>
                                 </tr>
                                 <tr class="highlight-row">
                                     <td><b>scx_virt</b></td>
                                     <td class="has-text-right">44.5%</td>
+                                    <td class="has-text-right">55.1%</td>
                                     <td class="has-text-right">58.5%</td>
+                                    <td class="has-text-right">41.1%</td>
                                     <td class="has-text-right">99.8%</td>
                                     <td class="has-text-right">99.9%</td>
                                 </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-caption">
+                        <b>BPF runtime cost.</b> Average per-program cost from the loader;
+                        counters cover loader lifetime, not only the trace window.
+                    </p>
+                    <div class="table-container">
+                        <table class="booktabs-table" aria-label="BPF per-program average runtime">
+                            <thead>
+                                <tr>
+                                    <th>Program</th>
+                                    <th class="has-text-right">Calls</th>
+                                    <th class="has-text-right">Average ns</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><code>select_cpu</code></td><td class="has-text-right">1,178</td><td class="has-text-right">1,695</td></tr>
+                                <tr><td><code>enqueue</code></td><td class="has-text-right">239,286</td><td class="has-text-right">658</td></tr>
+                                <tr><td><code>running</code></td><td class="has-text-right">239,888</td><td class="has-text-right">460</td></tr>
+                                <tr><td><code>stopping</code></td><td class="has-text-right">239,884</td><td class="has-text-right">607</td></tr>
+                                <tr><td><code>yield</code></td><td class="has-text-right">115,759</td><td class="has-text-right">1,566</td></tr>
+                                <tr><td><code>dispatch</code></td><td class="has-text-right">239,715</td><td class="has-text-right">3,604</td></tr>
+                                <tr><td><code>kvm_load</code></td><td class="has-text-right">143,875</td><td class="has-text-right">387</td></tr>
+                                <tr><td><code>kvm_wakeup</code></td><td class="has-text-right">656</td><td class="has-text-right">288</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -562,7 +651,7 @@
         </div>
     </section>
 
-    <section class="section hero is-light">
+    <section class="section">
         <div class="container is-max-desktop">
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
