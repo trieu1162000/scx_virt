@@ -24,13 +24,13 @@ isolation, throughput, and host-capacity boundaries.
 
 ## Measurements
 
-The matrix uses five runs per cell. Values are medians of the committed
+The matrix uses five runs per cell. Values are medians from the committed
 summaries; raw logs and per-run tables are under
 [`results/measured/2026-12-09-rpi4/`](results/measured/2026-12-09-rpi4/).
 The run logs do not record a per-run interleaving order, and the public
-`experiments/reproduce.sh` driver covers a smaller grouped subset.
+`reproduce.sh` driver covers a smaller grouped subset.
 
-Two-vCPU shared cell:
+### Shared 2-vCPU
 
 | Policy | p99 median (µs) | Host counter |
 |---|---:|---:|
@@ -40,36 +40,48 @@ Two-vCPU shared cell:
 | `scx_layered` | 29823.20 | 6,408,074 |
 | `scx_lavd` | 8901.94 | 6,712,255 |
 | **`scx_virt`** | **101.78** | **8,249,382** |
+| `scx_virt --no-wakeup` | 6990.29 | 8,612,379 |
+| `scx_virt cmax250` | 98.07 | 7,907,578 |
+| `scx_virt cmax1000` | 100.64 | 8,370,979 |
 
-Two-VM spinlock cell (median of the sum of both guests):
+`scx_virt` is 3.5× lower than cpuset and about 10 µs above FIFO on p99. The
+`--no-wakeup` ablation raises p99 to 6990.29 µs, showing that the default
+result depends on the wakeup-credit path. Directed yield remains enabled in
+that ablation.
 
-| Policy | Guest iterations | Host counter |
-|---|---:|---:|
-| EEVDF | 7.17e6 | 6,755,818 |
-| cpuset | 7.04e6 | 4,300,615 |
-| `scx_layered` | 1.89e6 | 6,032,706 |
-| `scx_lavd` | 2.07e6 | 2,910,135 |
-| **`scx_virt`** | **8.11e6** | **6,502,104** |
-| `scx_virt --no-yield` | 2.39e6 | 2,374,352 |
+### Overcommit spinlock
 
-The five `scx_virt` runs range from 7.32e6 to 8.16e6 iterations, all above
-the EEVDF median. Its host counter is below EEVDF but above cpuset. The Redis cell reaches
-14.51 ms p99 and 107,600 requests/s; cpuset reaches 5.62 ms and 205,400
-requests/s. The raw host counter is a single-thread loop, not aggregate host
-capacity. FIFO runs produced no guest result in the overcommit cells.
+Two-VM values are the median of the per-run sum of both guests.
 
-Four-vCPU spinlock cell:
+| Policy | 4v/2p iterations | 4v host | 2-VM × 3v iterations | 2-VM host |
+|---|---:|---:|---:|---:|
+| EEVDF | 3.39e6 | 7,254,879 | 7.17e6 | 6,755,818 |
+| cpuset | 2.98e6 | 4,497,816 | 7.04e6 | 4,300,615 |
+| FIFO | no guest result | 4,221,463 | no guest result | 4,370,692 |
+| `scx_layered` | 1.49e6 | 6,154,882 | 1.89e6 | 6,032,706 |
+| `scx_lavd` | 1.60e6 | 2,824,296 | 2.07e6 | 2,910,135 |
+| **`scx_virt`** | **4.16e6** | **7,436,948** | **8.11e6** | **6,502,104** |
+| `scx_virt --no-yield` | 1.84e6 | 3,927,114 | 2.39e6 | 2,374,352 |
 
-| Policy | SPIN iterations | Host counter |
-|---|---:|---:|
-| EEVDF | 3.39e6 | 7,254,879 |
-| **`scx_virt`** | **4.16e6** | **7,436,948** |
-| `scx_virt --no-yield` | 1.84e6 | 3,927,114 |
+The directed-yield path raises the 4v median above EEVDF and 2.27× above the
+no-yield ablation. The 2-VM runs are 7.32e6–8.16e6, all above EEVDF; its host
+counter is below EEVDF but above cpuset.
 
-The directed-yield path raises the four-vCPU median above EEVDF and 2.27×
-above the no-yield ablation. The wakeup-credit ablation on the shared cell
-raises p99 from **101.78 µs** to **6990.29 µs**, showing that the default
-latency result depends on the wakeup-credit path.
+### Light latency and Redis
+
+The light-latency cell (`--no-thr`) has p99 medians: EEVDF 1773.35 µs,
+cpuset 83.76 µs, FIFO 87.80 µs, `scx_layered` 13591.96 µs,
+`scx_lavd` 8076.83 µs, and `scx_virt` 100.81 µs. Redis loopback has p99
+/requests: EEVDF 15.34 ms/103,600, cpuset 5.62/205,400, FIFO 5.55/205,400,
+`scx_layered` 37.50/155,700, `scx_lavd` 19.98/64,370, and `scx_virt`
+14.51/107,600. cpuset and FIFO win the saturated Redis cell by confining host
+load away from the vCPU pCPUs; `scx_virt` keeps more host work on those pCPUs.
+
+The host counter is a single-thread loop, not aggregate host capacity.
+cpuset confines it to two host CPUs, while the other policies do not. See
+[`docs/evaluation.md`](docs/evaluation.md#7-limitations) for the complete
+limitations.
+
 
 ## Repository layout
 

@@ -15,20 +15,19 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
 
 ## 2. System model and scope
 
-- Host: `N` pCPUs, where `N` is the runtime host CPU count. The policy is not
-  specialized to four CPUs; the evaluated Raspberry Pi 4 host has `N=4`, and
-  the BPF maps support CPU IDs below `MAX_CPUS=256`. The test harness pins each
-  vCPU to a pCPU and runs unpinned CPU-bound host tasks around it.
-- Guest: one VM with `m` vCPUs. The evaluated configurations are `m = 2` with
-  two vCPU pCPUs, and `m = 4` overlapped on two vCPU pCPUs.
-- Latency source: a periodic guest thread on vCPU0; throughput source: a
-  CPU-bound guest thread on vCPU1.
-- Host load: `yes` processes, controlled by `HOGS` and `HOG_CPU`.
+- Host: `N` pCPUs. `N` is the runtime host CPU count; the BPF maps cover CPU
+  IDs below `MAX_CPUS=256`.
+- Guest: `m` vCPUs. The harness may map vCPUs onto `k` host pCPUs, leaving
+  `N-k` pCPUs available for host work. The policy does not itself reserve or
+  pin pCPUs.
+- A vCPU is a host task with guest context that the host policy cannot see
+  through scheduler callbacks alone. The policy observes KVM load, wakeup,
+  and directed-yield signals; it does not modify the guest kernel or VMM.
 
-The policy does not reserve pCPUs; pinning belongs to the harness. The
-four-vCPU and two-VM overcommit runs test overcommit (`m > k`). Their measured
-outcomes, including the host-capacity cost, are reported in
-[`evaluation.md`](evaluation.md).
+The evaluated topology and workload choices, including the Raspberry Pi 4
+bare-metal host with `N=4`, a 2-vCPU shared guest, and overcommit guests, are
+described in [`evaluation.md`](evaluation.md). Those parameters are testbed
+choices, not part of the general `(N, m, k)` model.
 
 ## 3. Design goals and non-goals
 

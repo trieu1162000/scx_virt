@@ -111,14 +111,16 @@ and the cause was not isolated.
 
 ## 6. Trace occupancy and BPF cost
 
-Three-second traces use two vCPUs, two reserved pCPUs, and four host hogs.
+Three-second traces use two vCPUs on pCPU0–1 and four host hogs across
+all four pCPUs. The table reports both vCPU and host-hog occupancy for the
+vCPU-pinned pCPUs; host hogs occupy pCPU2–3 almost completely.
 
-| Policy | pCPU0 vCPU | pCPU1 vCPU | pCPU2 host | pCPU3 host |
-|---|---:|---:|---:|---:|
-| EEVDF | 87.7% | 71.0% | 100.0% | 99.8% |
-| scx_layered | 64.6% | 71.5% | 99.8% | 99.6% |
-| scx_lavd | 64.2% | 58.8% | 99.9% | 99.6% |
-| scx_virt | 44.5% | 58.5% | 99.8% | 99.9% |
+| Policy | pCPU0 vCPU | pCPU0 hog | pCPU1 vCPU | pCPU1 hog | pCPU2 hog | pCPU3 hog |
+|---|---:|---:|---:|---:|---:|---:|
+| EEVDF | 87.7% | 12.1% | 71.0% | 29.0% | 100.0% | 99.8% |
+| scx_layered | 64.6% | 35.3% | 71.5% | 28.5% | 99.8% | 99.6% |
+| scx_lavd | 64.2% | 35.7% | 58.8% | 41.2% | 99.9% | 99.6% |
+| scx_virt | 44.5% | 55.1% | 58.5% | 41.1% | 99.8% | 99.9% |
 
 The scx_virt loader reports the following average BPF cost per call:
 
