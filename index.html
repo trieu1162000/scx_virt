@@ -151,7 +151,10 @@
                             vtime credit. Credited vCPUs use a boost DSQ or a direct local preempt path;
                             host tasks and uncredited vCPUs share a vtime-ordered fallback. A directed
                             yield marks the donor and receiver pCPUs urgent so a handed-off vCPU can be
-                            picked up promptly.
+                            picked up promptly. <code>N</code> is the runtime host pCPU count: the
+                            evaluated Raspberry Pi 4 has <code>N=4</code>, and the BPF maps support
+                            CPU IDs below <code>MAX_CPUS=256</code>. The schematic shows the evaluated
+                            example, not a four-CPU policy limit.
                         </p>
                     </div>
 
@@ -162,7 +165,8 @@
                             <b>Figure 2. Mechanism.</b> KVM hooks identify vCPU tasks. Wakeup credit feeds
                             a BOOST DSQ or a local preempt path; host tasks and uncredited vCPUs use a
                             shared vtime DSQ. Directed yield sets urgency on both the receiver pCPU and,
-                            when affinity permits, the donor pCPU.
+                            when affinity permits, the donor pCPU. The drawing uses the evaluated
+                            <code>N=4</code> topology; the policy itself uses the runtime <code>N</code>.
                         </p>
                     </div>
 
