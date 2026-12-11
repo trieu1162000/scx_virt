@@ -1,4 +1,4 @@
-# Wave A diagnostics
+# Aggregate-load diagnostics
 
 These are one-shot root-cause captures, not additional samples for the
 five-run cells.
@@ -13,5 +13,5 @@ five-run cells.
 - `layered-trace2/`: three-second `scx_layered` trace. `summary.txt` reports
   pCPU0 at 6.0% vCPU / 93.8% host hog and pCPU1 at 84.4% vCPU / 15.5% host
   hog. `scx_layered.json` is the evaluated layer config.
-- `trace-bpf/scx/`: Wave A `scx_virt` trace with `kernel.bpf_stats_enabled=1`;
+- `trace-bpf/scx/`: `scx_virt` trace with `kernel.bpf_stats_enabled=1`;
   `scx.log` contains the per-program BPF counters.

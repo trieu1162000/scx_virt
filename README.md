@@ -24,7 +24,7 @@ isolation, throughput, and host-capacity boundaries.
 
 ## Measurements
 
-The Wave A matrix uses five runs per cell and four C host-hog processes. The
+The primary matrix uses five runs per cell and four C host-hog processes. The
 runner sums their iteration counts into `host-agg.txt`; this is an aggregate
 host-capacity signal, not the older single-thread counter. Raw logs and
 per-run tables are under
@@ -73,16 +73,17 @@ is not free host capacity. The earlier FIFO, layered, and lavd rows remain in
 Two 2-vCPU guests share pCPU0-1: VM0 runs `latprobe`; VM1 runs spinlock.
 Four host hogs are allowed on pCPU0-3.
 
-| Policy | p99 median (µs) | Spin iterations | Host agg |
-|---|---:|---:|---:|
-| EEVDF | 19837.40 | 747.5e6 | 29,965,897,996 |
-| cpuset | 75024.90 | 713.3e6 | 21,547,737,876 |
-| **`scx_virt`** | **4022.30** | **312.8e6** | **32,526,573,124** |
+| Policy | p99 median (µs) | VM1 spin (×10^6) | VM0 THR (×10^6) | Host agg |
+|---|---:|---:|---:|---:|
+| EEVDF | 19837.40 | 3.340 | 747.5 | 29,965,897,996 |
+| cpuset | 75024.90 | 3.403 | 713.3 | 21,547,737,876 |
+| **`scx_virt`** | **4022.30** | **4.184** | **312.8** | **32,526,573,124** |
 
-`scx_virt` lowers the latency p99 by 4.9× relative to EEVDF and raises the
-host aggregate by 8.5%, while lowering spinlock progress by 2.4×. The cpuset
-control leaves both guests on pCPU0-1, so it does not isolate the guests from
-each other in this cell.
+`scx_virt` lowers latency p99 by 4.9× vs EEVDF and 18.7× vs cpuset. It raises
+VM1 spin progress 25.3% vs EEVDF and 22.9% vs cpuset, and raises host
+aggregate 8.5%. The cost is VM0's creditless CPU-bound `THR` loop, which falls
+58%. The cpuset control leaves both guests on pCPU0-1, so it does not isolate
+the guests from each other in this cell.
 
 ### Light latency and Redis
 

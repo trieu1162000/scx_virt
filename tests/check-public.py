@@ -46,7 +46,8 @@ FORBIDDEN_TEXT = re.compile(
     r"paper\.html|draft-cplus|"
     r"\bMilestone\s+[0-9]+\b|\bpass(?:ed)?\s+gate\b|\bstop\s+trigger\b|\bv2-spec\b|"
     r"\bthis is (?:a|an) [^.\n]{1,40}, not\b|\bnot merely\b|"
-    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b",
+    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b|"
+    r"\bWave\s+[A-Z0-9]\b",
     re.IGNORECASE,
 )
 MESSAGE_TEXT = re.compile(
@@ -57,7 +58,8 @@ MESSAGE_TEXT = re.compile(
     r"\bcheckpoint\b|\bv2-spec\b|"
     r"\b(?:cleanup|tighten|misc|various|restore|address(?:es)? review|as requested)\b|"
     r"\bthis is (?:a|an) [^.\n]{1,40}, not\b|\bnot merely\b|"
-    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b",
+    r"\b(?:pivotal|groundbreaking|delve|tapestry|game-changer|dramatically)\b|"
+    r"\bWave\s+[A-Z0-9]\b",
     re.IGNORECASE,
 )
 MESSAGE_INTERNAL_CODES = re.compile(r"\b(?:M[0-9]|C[1-4][aAbB]?|W[1-4])\b")

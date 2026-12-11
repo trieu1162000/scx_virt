@@ -6,14 +6,14 @@ Measurements use a Raspberry Pi 4 Model B with four cores, 4 GB RAM, Linux
 6.12.112 with `sched_ext`, BTF, and KVM tracepoints, and an Alpine ARM64 guest.
 The policy is parameterized by the runtime host CPU count; this evaluated host
 has `N=4`, and the BPF maps support CPU IDs below `MAX_CPUS=256`.
-The host uses the `performance` governor. The Wave A matrix uses five runs per
+The host uses the `performance` governor. The primary matrix uses five runs per
 cell and an aggregate C host hog (`experiments/host-hog.c`): four processes
 run until `SIGTERM`, and the runner sums their loop counts into
 `host-agg.txt`. The count covers the guest execution window. The older
 single-thread Python counter remains in `host-bench.txt`; it is not the
 capacity comparison used below.
 
-The Wave A results are under
+The primary five-run results are under
 [`results/measured/2026-12-09-rpi4/shared-2vcpu/`](../results/measured/2026-12-09-rpi4/shared-2vcpu/),
 [`overcommit-4v-spinlock/`](../results/measured/2026-12-09-rpi4/overcommit-4v-spinlock/),
 and [`asymmetric-2vm/`](../results/measured/2026-12-09-rpi4/asymmetric-2vm/).
@@ -95,20 +95,25 @@ five-run table.
 
 ## 5. Asymmetric two-VM cell
 
-Two 2-vCPU guests share pCPU0-1. VM0 runs `latprobe`; VM1 runs the spinlock
-stress. Four host hogs are allowed on pCPU0-3. The p99 is VM0 latency; the
-throughput is VM1 spin progress.
+Two 2-vCPU guests share pCPU0-1. VM0 runs `latprobe` (wakeup latency plus a
+creditless CPU-bound `THR` loop); VM1 runs the spinlock stress. Four host hogs
+are allowed on pCPU0-3. The p99 is VM0 wakeup latency; the two progress
+columns are VM1 spin iterations and VM0 `THR` iterations.
 
-| Policy | p99 median (µs) | p99 IQR (µs) | p99 p vs EEVDF | Spin iterations | Host agg |
-|---|---:|---:|---:|---:|---:|
-| EEVDF | 19837.40 | 11964.48–26230.83 | — | 747,500,000 | 29,965,897,996 |
-| cpuset | 75024.90 | 19694.90–105458.89 | 0.175 | 713,300,000 | 21,547,737,876 |
-| **`scx_virt`** | **4022.30** | **3509.83–7062.57** | **0.028** | **312,800,000** | **32,526,573,124** |
+| Policy | p99 median (µs) | p99 IQR (µs) | p99 p vs EEVDF | VM1 spin (×10^6) | VM0 THR (×10^6) | Host agg |
+|---|---:|---:|---:|---:|---:|---:|
+| EEVDF | 19837.40 | 11964.48–26230.83 | — | 3.340 | 747.5 | 29,965,897,996 |
+| cpuset | 75024.90 | 19694.90–105458.89 | 0.175 | 3.403 | 713.3 | 21,547,737,876 |
+| **`scx_virt`** | **4022.30** | **3509.83–7062.57** | **0.028** | **4.184** | **312.8** | **32,526,573,124** |
 
-`scx_virt` lowers the latency p99 by 4.9× relative to EEVDF and raises the
-host aggregate by 8.5%. It also lowers the spinlock guest progress by 2.4×.
-The cpuset control does not isolate the two guests from each other; both
-guests remain on pCPU0-1, and its p99 is worse than EEVDF in this cell.
+`scx_virt` lowers the latency p99 by 4.9× relative to EEVDF and 18.7× relative
+to cpuset. It also raises VM1 spin progress by 25.3% over EEVDF and 22.9% over
+cpuset, while raising host aggregate by 8.5%. The cost is the creditless
+CPU-bound loop on VM0's vCPU1: `THR` falls 58% because that loop receives no
+wakeup credit. This is the real trade-off: the policy protects VM0 wakeup
+latency and improves VM1 lock progress, but CPU-bound work without a vCPU
+wakeup hint loses share. The cpuset control does not isolate the two guests
+from each other; both remain on pCPU0-1, and its p99 is worse than EEVDF.
 
 ## 6. Root-cause diagnostics
 
@@ -142,7 +147,7 @@ are under
 
 ## 7. Trace occupancy and BPF cost
 
-The committed `trace-3s` snapshot predates Wave A. It uses two vCPUs on
+The committed `trace-3s` snapshot predates the aggregate-load matrix. It uses two vCPUs on
 pCPU0-1 and four host hogs across all four pCPUs. The table reports vCPU and
 host-hog occupancy for the vCPU-pinned pCPUs.
 
@@ -153,7 +158,7 @@ host-hog occupancy for the vCPU-pinned pCPUs.
 | `scx_lavd` | 64.2% | 35.7% | 58.8% | 41.2% | 99.9% | 99.6% |
 | `scx_virt` | 44.5% | 55.1% | 58.5% | 41.1% | 99.8% | 99.9% |
 
-The Wave A loader reports the following average BPF cost per call with
+The aggregate-load loader reports the following average BPF cost per call with
 `kernel.bpf_stats_enabled=1`:
 
 | Program | Calls | Average ns |
@@ -170,7 +175,7 @@ The Wave A loader reports the following average BPF cost per call with
 The counters cover the loader lifetime, not only the trace window; the table
 therefore reports cost per call rather than a trace-only CPU percentage.
 Occupancy is a three-second snapshot and is phase-sensitive. The older trace
-and BPF table are retained under `trace-3s/` for provenance; the Wave A BPF
+and BPF table are retained under `trace-3s/` for provenance; the aggregate-load matrix BPF
 trace is in `diagnostics/trace-bpf/`.
 
 ## 8. Limitations
@@ -193,13 +198,13 @@ trace is in `diagnostics/trace-bpf/`.
   overcommit sample is claimed.
 - Trace occupancy is a three-second snapshot. The BPF table covers loader
   lifetime rather than the trace window. The committed `trace-3s` occupancy
-  predates Wave A; the layered and FIFO diagnostics are separate snapshots.
+  predates the aggregate-load matrix; the layered and FIFO diagnostics are separate snapshots.
 - Results do not establish production readiness, admission control,
   multi-tenant fairness, or behavior on larger hosts.
 
 ## 9. Re-analysis
 
-The Wave A matrix is stored under
+The primary five-run matrix is stored under
 [`results/measured/2026-12-09-rpi4/`](../results/measured/2026-12-09-rpi4/).
 Per-cell summaries are regenerated with:
 
@@ -210,6 +215,6 @@ python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/asymme
 ```
 
 The earlier `yes`-hog cells are under `legacy-yes/`; they are not mixed into
-the Wave A summaries. `experiments/reproduce.sh` is a grouped subset and does
+the primary five-run summaries. `experiments/reproduce.sh` is a grouped subset and does
 not reproduce the full matrix; the per-cell commands are in the artifact
 guide.

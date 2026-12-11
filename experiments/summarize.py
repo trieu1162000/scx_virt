@@ -97,8 +97,9 @@ def metrics_of(path: Path) -> dict:
     log = (path / "guest.log").read_text(errors="replace") if (path / "guest.log").exists() else ""
     lat = LAT_RE.search(log)
     thr = THR_RE.search(log)
+    thr_iters = int(thr.group(1)) if thr else None
     spins = [int(value) for value in SPIN_RE.findall(log)]
-    spin = sum(spins) if spins else None
+    spin_iters = sum(spins) if spins else None
     guest_vms = len(re.findall(r"guest-init mode=", log))
     redis = REDIS_RE.findall(log)
     host_bench = path / "host-bench.txt"
@@ -122,7 +123,7 @@ def metrics_of(path: Path) -> dict:
                 except (KeyError, ValueError):
                     continue
     status_path = path / "status"
-    status = "ok" if (lat or spin or redis) else "no-guest-result"
+    status = "ok" if (lat or spin_iters is not None or redis) else "no-guest-result"
     if status_path.exists():
         recorded = status_path.read_text(errors="replace").strip()
         if recorded:
@@ -137,6 +138,8 @@ def metrics_of(path: Path) -> dict:
         "p999": "",
         "max": "",
         "throughput": "",
+        "spin_iters": spin_iters if spin_iters is not None else "",
+        "thr_iters": thr_iters if thr_iters is not None else "",
         "host_bench": host_count,
         "host_agg": host_agg,
         "vcpu0_wait_ms": "",
@@ -157,10 +160,10 @@ def metrics_of(path: Path) -> dict:
             max=f"{max(float(r[6]) for r in redis):.3f}",
             throughput=f"{max(float(r[0]) for r in redis):.3f}",
         )
-    if thr:
-        row["throughput"] = thr.group(1)
-    elif spin is not None:
-        row["throughput"] = spin
+    if spin_iters is not None:
+        row["throughput"] = spin_iters
+    elif thr_iters is not None:
+        row["throughput"] = thr_iters
     for idx in (0, 1):
         tid = tids.get(idx)
         if tid in wait:
@@ -203,9 +206,9 @@ def print_table(rows: list[dict]) -> None:
         unit = "ms" if load == "redis-loopback" else "µs"
         print(f"| Policy | VMs | p50 ({unit}) | p99 median ({unit}) | p99 IQR | "
               "p99 p vs EEVDF | "
-              f"p999 ({unit}) | Guest throughput | Host counter | Host agg | "
+              f"p999 ({unit}) | Spin iters | Thr iters | Host counter | Host agg | "
               "vCPU0 wait (ms) | vCPU1 wait (ms) | n |")
-        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         base_p99 = [
             float(r["p99"]) for r in rows
             if r["load"] == load and r["policy"] == "EEVDF" and r["p99"] != ""
@@ -241,8 +244,8 @@ def print_table(rows: list[dict]) -> None:
             print(
                 f"| {policy} | {fmt('vms', '.0f')} | {fmt('p50', '.2f')} | "
                 f"{p99_med} | {p99_iqr} | {p_value} | {fmt('p999', '.2f')} | "
-                f"{fmt('throughput', '.3e')} | {fmt('host_bench', '.0f')} | "
-                f"{fmt('host_agg', '.0f')} | "
+                f"{fmt('spin_iters', '.3e')} | {fmt('thr_iters', '.3e')} | "
+                f"{fmt('host_bench', '.0f')} | {fmt('host_agg', '.0f')} | "
                 f"{fmt('vcpu0_wait_ms', '.2f')} | {fmt('vcpu1_wait_ms', '.2f')} | "
                 f"{len(group)} |"
             )
@@ -262,8 +265,9 @@ def main() -> int:
         print_table(rows)
     else:
         fields = ["run", "policy", "load", "vms", "p50", "p99", "p999",
-                  "max", "throughput", "host_bench", "host_agg",
-                  "vcpu0_wait_ms", "vcpu1_wait_ms", "status"]
+                  "max", "throughput", "spin_iters", "thr_iters",
+                  "host_bench", "host_agg", "vcpu0_wait_ms", "vcpu1_wait_ms",
+                  "status"]
         writer = csv.DictWriter(sys.stdout, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
