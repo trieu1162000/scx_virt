@@ -2,7 +2,8 @@
 # Build a bootable initramfs from the Alpine minirootfs. This avoids
 # loading virtio and ext4 kernel modules for local experiments.
 #
-# Usage: GUEST_MODE=<check|interactive|latprobe|redis|spinlock> ./build-initramfs.sh
+# Usage: GUEST_MODE=<check|interactive|latprobe|redis|spinlock> \
+#        [INITRAMFS_OUT=initramfs.cpio.gz] ./build-initramfs.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -33,7 +34,9 @@ if [[ -f spinlock.c ]]; then
 	chmod 755 rootfs/spinlock
 fi
 
+out=${INITRAMFS_OUT:-initramfs.cpio.gz}
+guest_dir=$PWD
 cd rootfs
-find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 >../initramfs.cpio.gz
-cd ..
-ls -lh initramfs.cpio.gz
+find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -9 >"$guest_dir/$out"
+cd "$guest_dir"
+ls -lh "$out"

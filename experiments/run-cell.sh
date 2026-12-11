@@ -9,10 +9,12 @@
 #   SMP=2                  guest vCPUs
 #   VCPU_PCPUS=2           host pCPUs reserved for vCPUs
 #   HOG_CPU=0-15           host CPUs eligible for the background hogs
-#   HOGS=8                 number of unpinned background hogs
-#   HOST_BENCH_SECS=0      optional host counter duration in seconds
+#   HOGS=8                 number of host-hog processes
+#   HOST_BENCH_SECS=0      optional single-thread host counter duration
 #   SCX_VIRT_ARGS=         extra arguments for the scx_virt loader
 #   GUEST_MODE=latprobe    guest mode: check, interactive, latprobe, redis, spinlock
+#   VM_MODES="latprobe spinlock"
+#                          per-VM guest modes for asymmetric multi-VM cells
 #   NR_VMS=1               number of guest VMs (2 for multi-VM overcommit)
 #   PIN_MODE=distinct      "distinct" = vCPU i -> pCPU i; "share" = vCPUs 0..1
 #   SCX_SIMPLE_BIN=...     path to scx_simple
@@ -37,6 +39,14 @@ VCPU_PCPUS=${VCPU_PCPUS:-2}
 NR_VMS=${NR_VMS:-1}
 PIN_MODE=${PIN_MODE:-distinct}
 scx_virt_args=()
+vm_modes=()
+if [[ -n "${VM_MODES:-}" ]]; then
+	read -r -a vm_modes <<<"$VM_MODES"
+	if ((${#vm_modes[@]} != NR_VMS)); then
+		echo "VM_MODES has ${#vm_modes[@]} entries, NR_VMS=$NR_VMS" >&2
+		exit 2
+	fi
+fi
 layered_config() {
 	python3 - "$VCPU_PCPUS" "$(nproc)" "$1" <<'PYCFG'
 import json, sys
@@ -87,6 +97,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 hogs=()
+hog_files=()
 qpids=()
 guest_logs=()
 cg=/sys/fs/cgroup/scx-virt-host
@@ -104,6 +115,24 @@ cleanup() {
 	rmdir "$cg" 2>/dev/null || true
 }
 trap cleanup EXIT
+
+stop_hogs() {
+	local total=0 file count
+	if ((${#hogs[@]})); then
+		kill "${hogs[@]}" 2>/dev/null || true
+		for file in "${hogs[@]}"; do
+			wait "$file" 2>/dev/null || true
+		done
+		hogs=()
+	fi
+	for file in "${hog_files[@]}"; do
+		count=$(sed -n 's/^HOG_ITERS=//p' "$file" 2>/dev/null | tail -1)
+		if [[ "$count" =~ ^[0-9]+$ ]]; then
+			total=$((total + count))
+		fi
+	done
+	printf '%s\n' "$total" >"$out/host-agg.txt"
+}
 
 for pidfile in "$GUEST"/qemu*.pid; do
 	qpid_old=$(cat "$pidfile" 2>/dev/null || true)
@@ -170,11 +199,25 @@ fi
 if [[ ! -d "$GUEST/rootfs" || ! -f "$GUEST/vmlinuz-virt" ]]; then
 	(cd "$GUEST" && ./build-rootfs.sh)
 fi
-(cd "$GUEST" && GUEST_MODE="${GUEST_MODE:-latprobe}" ./build-initramfs.sh >/dev/null)
+if ((NR_VMS > 1 && ${#vm_modes[@]})); then
+	for ((vm = 0; vm < NR_VMS; vm++)); do
+		(cd "$GUEST" && GUEST_MODE="${vm_modes[$vm]}" \
+			INITRAMFS_OUT="initramfs-vm$vm.cpio.gz" \
+			./build-initramfs.sh >/dev/null)
+	done
+else
+	(cd "$GUEST" && GUEST_MODE="${GUEST_MODE:-latprobe}" \
+		./build-initramfs.sh >/dev/null)
+fi
 if ((NR_VMS > 1)); then
 	: >"$out/vcpu_tids.txt"
 	for ((vm = 0; vm < NR_VMS; vm++)); do
+		guest_initrd=initramfs.cpio.gz
+		if ((${#vm_modes[@]})); then
+			guest_initrd=initramfs-vm$vm.cpio.gz
+		fi
 		(cd "$GUEST" && VM_IDX="$vm" SMP="$SMP" QEMU_PAUSE=1 \
+			GUEST_INITRD="$guest_initrd" \
 			./start-guest.sh >/dev/null)
 		qpid=$(cat "$GUEST/qemu-$vm.pid")
 		qpids+=("$qpid")
@@ -200,7 +243,9 @@ if ((NR_VMS > 1)); then
 		grep Cpus_allowed_list "/proc/$tid/status" >>"$out/affinity.txt" 2>&1 || true
 	done <"$out/vcpu_tids.txt"
 else
-	(cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 ./start-guest.sh >/dev/null)
+	(cd "$GUEST" && SMP="$SMP" QEMU_PAUSE=1 \
+		GUEST_INITRD="${GUEST_INITRD:-initramfs.cpio.gz}" \
+		./start-guest.sh >/dev/null)
 	qpid=$(cat "$GUEST/qemu.pid")
 	qpids=("$qpid")
 	guest_logs=("$GUEST/guest.log")
@@ -252,11 +297,19 @@ if [[ "$policy" == fifo ]]; then
 fi
 
 # Host load. Default: 2/4/8 hogs on CPUs 0-1. The Pi profile overrides this
-# to HOG_CPU=0-3 and HOGS=4.
+# to HOG_CPU=0-3 and HOGS=4. Each process reports HOG_ITERS on SIGTERM; the
+# runner sums the per-hog counts into host-agg.txt.
 hog_cpu=${HOG_CPU:-0-1}
 hog_n=${HOGS:-$((2 * mult))}
-for _ in $(seq 1 "$hog_n"); do
-	taskset -c "$hog_cpu" yes >/dev/null &
+host_hog=$BUILD/host-hog
+if ((hog_n > 0)) && [[ ! -x "$host_hog" ]]; then
+	echo "host-hog binary missing: $host_hog (run make)" >&2
+	exit 1
+fi
+for i in $(seq 1 "$hog_n"); do
+	hog_file="$out/hog-$i.txt"
+	hog_files+=("$hog_file")
+	taskset -c "$hog_cpu" "$host_hog" >"$hog_file" 2>&1 &
 	pid=$!
 	hogs+=("$pid")
 	if [[ "$policy" == cpuset ]]; then
@@ -345,6 +398,7 @@ elif grep -qE 'LAT n=|SPIN iterations=|Redis|THR iterations=' "$out/guest.log"; 
 else
 	printf 'no-guest-result\n' >"$out/status"
 fi
+stop_hogs
 kill "$monpid" 2>/dev/null || true
 if [[ -n "${spid:-}" ]]; then
 	kill "$spid" 2>/dev/null || true

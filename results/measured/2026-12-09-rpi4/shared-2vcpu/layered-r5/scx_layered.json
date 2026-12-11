@@ -1,7 +1,7 @@
 [
   {
     "name": "vcpu",
-    "comment": "QEMU vCPU threads get 2/4 pCPUs",
+    "comment": "vCPU threads get 2/4 pCPUs",
     "matches": [
       [
         {

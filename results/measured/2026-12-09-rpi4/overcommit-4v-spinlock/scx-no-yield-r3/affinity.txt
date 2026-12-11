@@ -1,12 +1,12 @@
-pid 8182's current affinity list: 0-3
-pid 8182's new affinity list: 0,1
+pid 17017's current affinity list: 0-3
+pid 17017's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8183's current affinity list: 0-3
-pid 8183's new affinity list: 0,1
+pid 17018's current affinity list: 0-3
+pid 17018's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8184's current affinity list: 0-3
-pid 8184's new affinity list: 0,1
+pid 17019's current affinity list: 0-3
+pid 17019's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 8185's current affinity list: 0-3
-pid 8185's new affinity list: 0,1
+pid 17020's current affinity list: 0-3
+pid 17020's new affinity list: 0,1
 Cpus_allowed_list:	0-1

@@ -1,6 +1,6 @@
-pid 28072's current affinity list: 0-3
-pid 28072's new affinity list: 0
+pid 9630's current affinity list: 0-3
+pid 9630's new affinity list: 0
 Cpus_allowed_list:	0
-pid 28073's current affinity list: 0-3
-pid 28073's new affinity list: 1
+pid 9631's current affinity list: 0-3
+pid 9631's new affinity list: 1
 Cpus_allowed_list:	1

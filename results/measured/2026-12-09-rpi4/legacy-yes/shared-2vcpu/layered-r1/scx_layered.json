@@ -1,0 +1,40 @@
+[
+  {
+    "name": "vcpu",
+    "comment": "QEMU vCPU threads get 2/4 pCPUs",
+    "matches": [
+      [
+        {
+          "CommPrefix": "CPU"
+        }
+      ]
+    ],
+    "kind": {
+      "Grouped": {
+        "util_range": [
+          0.0,
+          1.0
+        ],
+        "cpus_range_frac": [
+          0.5,
+          0.5
+        ],
+        "slice_us": 500,
+        "preempt": true,
+        "growth_algo": "CpuSetSpread"
+      }
+    }
+  },
+  {
+    "name": "host",
+    "comment": "host load and everything else",
+    "matches": [
+      []
+    ],
+    "kind": {
+      "Open": {
+        "slice_us": 500
+      }
+    }
+  }
+]

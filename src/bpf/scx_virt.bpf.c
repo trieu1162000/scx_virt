@@ -25,6 +25,7 @@ const volatile u64 cmax_ns = 500000;
 const volatile u64 slice_ns = 2000000;
 const volatile bool no_wakeup = false;
 const volatile bool no_yield = false;
+const volatile bool no_preempt = false;
 
 struct task_ctx {
 	u8 is_vcpu;
@@ -66,7 +67,7 @@ struct {
  * yields, 12: yield kicks.
  */
 struct {
-	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
 	__uint(key_size, sizeof(u32));
 	__uint(value_size, sizeof(u64));
 	__uint(max_entries, 16);
@@ -76,7 +77,7 @@ static u64 vtime_now;
 
 static __always_inline void vtime_now_advance(u64 value)
 {
-	u64 old = vtime_now;
+	u64 old = *(volatile u64 *)&vtime_now;
 
 	if (time_before(old, value))
 		__sync_val_compare_and_swap(&vtime_now, old, value);
@@ -87,7 +88,7 @@ static void stat_inc(u32 idx)
 	u64 *v = bpf_map_lookup_elem(&stats, &idx);
 
 	if (v)
-		__sync_fetch_and_add(v, 1);
+		(*v)++;
 }
 
 static __always_inline u64 min_u64(u64 a, u64 b)
@@ -231,7 +232,7 @@ s32 BPF_STRUCT_OPS(scx_virt_select_cpu, struct task_struct *p, s32 prev_cpu,
 	cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
 	if (is_idle) {
 		stat_inc(8);
-		if (!no_wakeup && tctx && tctx->is_vcpu)
+		if (!no_wakeup && tctx && tctx->is_vcpu && !tctx->credit_ns)
 			tctx->credit_ns = cmax_ns;
 		{
 			u64 slice = slice_ns;
@@ -278,7 +279,7 @@ void BPF_STRUCT_OPS(scx_virt_enqueue, struct task_struct *p, u64 enq_flags)
 
 		vtime = vtime_now > tctx->credit_ns ? vtime_now - tctx->credit_ns : 0;
 		p->scx.dsq_vtime = vtime;
-		if ((enq_flags & SCX_ENQ_WAKEUP) && cpu >= 0 &&
+		if (!no_preempt && (enq_flags & SCX_ENQ_WAKEUP) && cpu >= 0 &&
 		    cpu_state_get(cpu) == CPU_STATE_UNCREDITED &&
 		    bpf_cpumask_test_cpu(cpu, p->cpus_ptr)) {
 			scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON_CPU(cpu), slice,

@@ -73,12 +73,24 @@ Wakeup-credit and directed-yield ablations use the loader arguments:
 
 ```bash
 sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
-  SCX_VIRT_ARGS=--no-wakeup \
+  SCX_VIRT_ARGS="--quiet --no-wakeup" \
   ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-no-wakeup-r1
 
+sudo GUEST_MODE=latprobe SMP=2 VCPU_PCPUS=2 HOG_CPU=0-3 HOGS=4 \
+  SCX_VIRT_ARGS="--quiet --no-preempt" \
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/shared-2vcpu/scx-no-preempt-r1
+
 sudo GUEST_MODE=spinlock SMP=4 VCPU_PCPUS=2 PIN_MODE=share HOG_CPU=0-3 HOGS=4 \
-  SCX_VIRT_ARGS=--no-yield \
+  SCX_VIRT_ARGS="--quiet --no-yield" \
   ./experiments/run-cell.sh scx 4x /tmp/scx-virt/overcommit-4v-spinlock/scx-no-yield-r1
+```
+
+For the asymmetric two-VM cell, build one initramfs per VM:
+
+```bash
+sudo SMP=2 VCPU_PCPUS=2 NR_VMS=2 VM_MODES="latprobe spinlock" \
+  PIN_MODE=share HOG_CPU=0-3 HOGS=4 \
+  ./experiments/run-cell.sh scx 4x /tmp/scx-virt/asymmetric-2vm/scx-r1
 ```
 
 Each run writes:
@@ -88,7 +100,9 @@ vcpu_tids.txt   QMP vCPU index and host TID
 affinity.txt    pinning evidence
 guest.log       serial console
 monitor.csv     sampled schedstat wait/run
-host-bench.txt  optional host counter
+host-agg.txt    sum of HOG_ITERS across host-hog processes
+hog-*.txt       per-hog HOG_ITERS counters
+host-bench.txt  optional single-thread host counter
 status          ok, timeout, or no-guest-result
 scx.log         sched_ext loader output and BPF runtime counters
 ```
@@ -113,11 +127,13 @@ python3 experiments/analyze-trace.py /tmp/scx-virt/trace-3s/scx/trace.txt --all
 ```bash
 python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/shared-2vcpu
 python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/overcommit-4v-spinlock
+python3 experiments/summarize.py --table results/measured/2026-12-09-rpi4/asymmetric-2vm
 ```
 
-`summarize.py` reports medians, p25–p75 IQR, and a two-sided Mann-Whitney
-normal approximation against EEVDF. Raw logs and per-run summaries are kept
-under `results/measured/2026-12-09-rpi4/`.
+`summarize.py` reports medians, p25–p75 IQR, `host_agg`, and a two-sided
+Mann-Whitney normal approximation against EEVDF. Raw logs and per-run
+summaries are kept under `results/measured/2026-12-09-rpi4/`; the earlier
+`yes`-hog cells are under `legacy-yes/`.
 
 ## 7. Troubleshooting
 
@@ -127,11 +143,11 @@ under `results/measured/2026-12-09-rpi4/`.
 | `scx_virt failed to attach` | sched_ext disabled or verifier error | inspect `dmesg` and `scx.log` |
 | guest does not boot | no KVM, missing image, or invalid `SMP` | check `/dev/kvm` and `guest.log` |
 | trace is empty | tracing not mounted or no permission | run as root and check `/sys/kernel/tracing` |
-| FIFO spinlock cell does not finish | no guest result; serial-console stop point not isolated | retain as `no-guest-result`; do not call it a successful sample |
+| FIFO spinlock cell does not finish | four FIFO vCPU threads oversubscribe two pCPUs; QEMU CFS main/I/O threads are starved and serial output stalls | retain as `no-guest-result`; do not call it a successful sample |
 
 ## 8. Scope
 
 The measured scope is one four-core Raspberry Pi 4 with one guest image and
 one host load generator. See
-[`evaluation.md`](evaluation.md#7-limitations) for the canonical limitations;
+[`evaluation.md`](evaluation.md#8-limitations) for the canonical limitations;
 this guide does not restate them.

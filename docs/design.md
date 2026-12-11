@@ -167,7 +167,7 @@ Key BPF maps:
 | `task_storage` | task → `struct task_ctx` | vCPU flag, wakeup credit, run start |
 | `cpu_state` | pCPU → `u8` | idle, running uncredited, or running credited |
 | `cpu_urgent` | pCPU → `u8` | a yield receiver targets this pCPU |
-| `stats` | index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
+| `stats` | per-CPU index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
 then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. With
@@ -201,8 +201,14 @@ average runtime for the KVM hooks and scheduler callbacks.
   entries and does not reorder a receiver already queued in `BOOST_DSQ`.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
-  resolve the conflict.
-See [`evaluation.md`](evaluation.md#7-limitations) for the measured cost and
+  resolve the conflict. The shared-cell trace shows this residual host
+  occupancy on the vCPU pCPUs.
+- **FIFO overcommit**: four `SCHED_FIFO` vCPU threads on two pCPUs consume the
+  RT budget and leave QEMU's CFS main/I/O threads with the residual bandwidth;
+  the guest serial path stalls. The evaluation keeps this as a negative result.
+- **Layered baseline**: `scx_layered`'s open host layer can use the vCPU pCPUs;
+  the grouped vCPU layer does not isolate both vCPUs from host hogs.
+See [`evaluation.md`](evaluation.md#8-limitations) for the measured cost and
 scope boundaries.
 
 
@@ -212,12 +218,15 @@ scope boundaries.
 |---|---:|---|
 | `cmax_ns` | 500 µs | maximum wakeup credit |
 | `slice_ns` | 2 ms | shared-queue slice; boost slice is `min(credit_ns, slice_ns)` |
-| `HOGS` | `2 × load` | number of host `yes` hogs |
+| `HOGS` | `2 × load` | number of fixed-work host-hog processes |
 | `HOG_CPU` | `0-1` | harness default affinity for hogs; the Pi profile uses `0-3` |
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
-| `HOST_BENCH_SECS` | 0 | optional host counter duration |
+| `HOST_BENCH_SECS` | 0 | optional single-thread host counter duration |
 | `--no-yield` | off | disable directed-yield donation |
+| `--no-preempt` | off | skip direct local preempt; credited wakeups use `BOOST_DSQ` |
+| `--quiet` | off | suppress per-second loader statistics; print the final summary |
 | `NR_VMS` | 1 | number of guest VMs in the harness |
+| `VM_MODES` | unset | per-VM guest modes for asymmetric multi-VM cells |
 
 The `VCPU_PCPUS` environment variable belongs to the harness pinning layer, not
 to the BPF policy.

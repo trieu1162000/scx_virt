@@ -109,7 +109,7 @@ open sched_ext implementation and measurement scope.
 guest signals but a guest driver and VMM device). The Raspberry Pi matrix
 measures the two-vCPU shared cells and the two-VM overcommit cell; it is not
 an overcommit solution. See
-[`evaluation.md`](evaluation.md#7-limitations) for the measured scope and
+[`evaluation.md`](evaluation.md#8-limitations) for the measured scope and
 limitations.
 
 
@@ -119,7 +119,7 @@ The evaluated policy is an open host-only sched_ext baseline and empirical
 study. `scx_layered` is one tuned configuration, not a general claim.
 `vcpu_sched` remains a design-level comparison because no public code was
 available. See
-[`evaluation.md`](evaluation.md#7-limitations) for scope and limitations.
+[`evaluation.md`](evaluation.md#8-limitations) for scope and limitations.
 
 
 ## 5. Future interface direction

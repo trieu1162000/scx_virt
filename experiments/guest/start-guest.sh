@@ -50,7 +50,7 @@ qemu_args=(
 	-name "scx-virt${vm_suffix},debug-threads=on"
 	"${qemu_machine[@]}"
 	-smp "${SMP:-2}" -m 1024
-	-kernel vmlinuz-virt -initrd initramfs.cpio.gz
+	-kernel vmlinuz-virt -initrd "${GUEST_INITRD:-initramfs.cpio.gz}"
 	-append "console=$console ${GUEST_APPEND:-}"
 	-display none -serial "file:$guest_log"
 	-qmp "unix:$qmp_sock,server=on,wait=off"

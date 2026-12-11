@@ -1,0 +1,12 @@
+pid 19818's current affinity list: 0-3
+pid 19818's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19819's current affinity list: 0-3
+pid 19819's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19843's current affinity list: 0-3
+pid 19843's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19844's current affinity list: 0-3
+pid 19844's new affinity list: 0,1
+Cpus_allowed_list:	0-1

@@ -1,12 +1,12 @@
-pid 6296's current affinity list: 0-3
-pid 6296's new affinity list: 0,1
+pid 16163's current affinity list: 0-3
+pid 16163's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 6297's current affinity list: 0-3
-pid 6297's new affinity list: 0,1
+pid 16164's current affinity list: 0-3
+pid 16164's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 6298's current affinity list: 0-3
-pid 6298's new affinity list: 0,1
+pid 16165's current affinity list: 0-3
+pid 16165's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 6299's current affinity list: 0-3
-pid 6299's new affinity list: 0,1
+pid 16166's current affinity list: 0-3
+pid 16166's new affinity list: 0,1
 Cpus_allowed_list:	0-1

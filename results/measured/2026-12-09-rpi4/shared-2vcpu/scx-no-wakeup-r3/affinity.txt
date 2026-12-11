@@ -1,6 +1,6 @@
-pid 5751's current affinity list: 0-3
-pid 5751's new affinity list: 0
+pid 14306's current affinity list: 0-3
+pid 14306's new affinity list: 0
 Cpus_allowed_list:	0
-pid 5752's current affinity list: 0-3
-pid 5752's new affinity list: 1
+pid 14307's current affinity list: 0-3
+pid 14307's new affinity list: 1
 Cpus_allowed_list:	1

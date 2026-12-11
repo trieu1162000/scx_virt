@@ -1,0 +1,6 @@
+pid 27090's current affinity list: 0-3
+pid 27090's new affinity list: 0
+Cpus_allowed_list:	0
+pid 27091's current affinity list: 0-3
+pid 27091's new affinity list: 1
+Cpus_allowed_list:	1

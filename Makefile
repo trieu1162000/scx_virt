@@ -40,7 +40,7 @@ LEGACY_FLAG = $(shell \
 		echo -DSCX_LEGACY_612; \
 	fi)
 
-BINS := build/scx_virt
+BINS := build/scx_virt build/host-hog
 
 .PHONY: all clean distclean check check-public install-hooks figures exp-smoke exp-main exp-trace exp-overcommit exp-all
 
@@ -61,6 +61,9 @@ build/%.skel.h: build/%.bpf.o
 
 build/scx_virt: src/loader/scx_virt.c build/scx_virt.skel.h
 	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
+
+build/host-hog: experiments/host-hog.c
+	$(CC) -O2 -Wall -Wextra $< -o $@
 
 # Static checks that do not require root or a running sched_ext policy.
 check:

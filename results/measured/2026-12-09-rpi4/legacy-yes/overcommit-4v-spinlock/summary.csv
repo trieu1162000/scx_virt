@@ -1,0 +1,36 @@
+run,policy,load,vms,p50,p99,p999,max,throughput,host_bench,vcpu0_wait_ms,vcpu1_wait_ms,status
+cpuset-r1,cpuset,overcommit-4v-spinlock,1,,,,,2981489,4192579,5672.20,4982.22,ok
+cpuset-r2,cpuset,overcommit-4v-spinlock,1,,,,,2974240,4206808,6467.18,5298.21,ok
+cpuset-r3,cpuset,overcommit-4v-spinlock,1,,,,,2998637,5707608,5700.90,4974.37,ok
+cpuset-r4,cpuset,overcommit-4v-spinlock,1,,,,,2943903,4512404,5969.02,5600.57,ok
+cpuset-r5,cpuset,overcommit-4v-spinlock,1,,,,,2982149,4497816,5416.27,5341.82,ok
+eevdf-r1,EEVDF,overcommit-4v-spinlock,1,,,,,3394250,7100368,5632.72,6418.45,ok
+eevdf-r2,EEVDF,overcommit-4v-spinlock,1,,,,,3619480,6972787,5904.15,7367.89,ok
+eevdf-r3,EEVDF,overcommit-4v-spinlock,1,,,,,3230050,7254879,5621.99,6342.49,ok
+eevdf-r4,EEVDF,overcommit-4v-spinlock,1,,,,,3204386,9110946,6049.49,6393.09,ok
+eevdf-r5,EEVDF,overcommit-4v-spinlock,1,,,,,3681898,7729342,7369.93,7509.33,ok
+fifo-r1,FIFO,overcommit-4v-spinlock,,,,,,,3982828,4.12,9.63,no-guest-result
+fifo-r2,FIFO,overcommit-4v-spinlock,,,,,,,4176522,15.87,23.27,no-guest-result
+fifo-r3,FIFO,overcommit-4v-spinlock,,,,,,,4221463,14.72,17.87,no-guest-result
+fifo-r4,FIFO,overcommit-4v-spinlock,,,,,,,5113721,52.81,23.56,no-guest-result
+fifo-r5,FIFO,overcommit-4v-spinlock,,,,,,,4825507,37.71,16.52,no-guest-result
+lavd-r1,scx_lavd,overcommit-4v-spinlock,1,,,,,1352905,2672855,5390.08,5441.33,ok
+lavd-r2,scx_lavd,overcommit-4v-spinlock,1,,,,,1796522,2824296,5263.09,5534.62,ok
+lavd-r3,scx_lavd,overcommit-4v-spinlock,1,,,,,1458390,1801538,6373.16,6128.86,ok
+lavd-r4,scx_lavd,overcommit-4v-spinlock,1,,,,,2044874,4606602,5429.57,5350.01,ok
+lavd-r5,scx_lavd,overcommit-4v-spinlock,1,,,,,1595509,3397803,5309.48,5602.81,ok
+layered-r1,scx_layered,overcommit-4v-spinlock,1,,,,,1485746,5947365,8652.61,8332.59,ok
+layered-r2,scx_layered,overcommit-4v-spinlock,1,,,,,1480839,6154882,8365.65,8240.58,ok
+layered-r3,scx_layered,overcommit-4v-spinlock,1,,,,,1498285,6476611,9371.39,9092.02,ok
+layered-r4,scx_layered,overcommit-4v-spinlock,1,,,,,1733124,6384911,8393.39,8405.39,ok
+layered-r5,scx_layered,overcommit-4v-spinlock,1,,,,,1272298,2623243,9404.69,9508.19,ok
+scx-no-yield-r1,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,905199,3927114,6708.73,6605.40,ok
+scx-no-yield-r2,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1836836,3761194,6281.75,5915.32,ok
+scx-no-yield-r3,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1868030,6689083,7028.17,6867.02,ok
+scx-no-yield-r4,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1216223,2788338,7499.41,7207.55,ok
+scx-no-yield-r5,scx_virt --no-yield,overcommit-4v-spinlock,1,,,,,1939239,6394021,6270.72,5757.25,ok
+scx-r1,scx_virt,overcommit-4v-spinlock,1,,,,,4173332,6727644,7034.41,7184.34,ok
+scx-r2,scx_virt,overcommit-4v-spinlock,1,,,,,4160502,7845123,6845.39,7441.34,ok
+scx-r3,scx_virt,overcommit-4v-spinlock,1,,,,,4164240,7436948,6800.11,5912.74,ok
+scx-r4,scx_virt,overcommit-4v-spinlock,1,,,,,4188170,7319507,6067.82,7556.94,ok
+scx-r5,scx_virt,overcommit-4v-spinlock,1,,,,,4138428,7658106,6740.12,7692.98,ok

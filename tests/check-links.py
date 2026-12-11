@@ -10,7 +10,7 @@ BAD = []
 
 for md in ROOT.rglob("*.md"):
     parts = set(md.parts)
-    if ".git" in parts or "third_party" in parts:
+    if ".git" in parts or ".research" in parts or "third_party" in parts:
         continue
     text = md.read_text(errors="replace")
     for target in LINK_RE.findall(text):
