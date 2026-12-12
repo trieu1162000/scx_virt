@@ -17,14 +17,11 @@ jobs:
         run: make check
       - name: Commit message check
         run: |
-          # pull_request checkouts use a synthetic merge commit; validate the
-          # actual PR head instead of the generated "Merge ..." subject.
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            if git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
-              git log -1 --format=%B HEAD^2 > /tmp/commit-msg
-            else
-              git log -1 --format=%B "${{ github.event.pull_request.head.sha }}" > /tmp/commit-msg
-            fi
+          # PR checkouts and tag pushes can point at a generated merge commit.
+          # Validate the submitted branch head (second parent) rather than the
+          # generated "Merge ..." subject.
+          if git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+            git log -1 --format=%B HEAD^2 > /tmp/commit-msg
           else
             git log -1 --format=%B > /tmp/commit-msg
           fi
