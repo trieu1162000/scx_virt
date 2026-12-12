@@ -9,13 +9,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install checks
         run: sudo apt-get update && sudo apt-get install -y shellcheck python3
       - name: Static checks
         run: make check
       - name: Commit message check
         run: |
-          git log -1 --format=%B > /tmp/commit-msg
+          # pull_request checkouts use a synthetic merge commit; validate the
+          # actual PR head instead of the generated "Merge ..." subject.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+              git log -1 --format=%B HEAD^2 > /tmp/commit-msg
+            else
+              git log -1 --format=%B "${{ github.event.pull_request.head.sha }}" > /tmp/commit-msg
+            fi
+          else
+            git log -1 --format=%B > /tmp/commit-msg
+          fi
           python3 tests/check-public.py --message-file /tmp/commit-msg
 
   # GitHub-hosted kernels do not expose the sched_ext BTF used by the build.
