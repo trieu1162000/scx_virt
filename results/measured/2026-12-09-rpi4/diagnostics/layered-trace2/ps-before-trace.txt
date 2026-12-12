@@ -1,0 +1,6 @@
+    PID     TID PSR COMMAND
+  21504   21504   0 qemu-system-aar
+  21504   21505   3 call_rcu
+  21504   21506   3 IO mon_iothread
+  21504   21507   0 CPU 0/KVM
+  21504   21508   1 CPU 1/KVM

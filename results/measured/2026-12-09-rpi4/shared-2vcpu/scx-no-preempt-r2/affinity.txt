@@ -1,0 +1,6 @@
+pid 7560's current affinity list: 0-3
+pid 7560's new affinity list: 0
+Cpus_allowed_list:	0
+pid 7561's current affinity list: 0-3
+pid 7561's new affinity list: 1
+Cpus_allowed_list:	1

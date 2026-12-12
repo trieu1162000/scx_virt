@@ -1,0 +1,12 @@
+summary: detected=2 wakeups=3310 kicks=0 probe=31127 trace=3310 sel=3462 enq=14399 credit_enq=3290 idle_sel=1590 yield_calls=14 yield_directed=14 yield_donated=14 yield_kicks=14
+bpf_prog=kvm_load run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=kvm_wakeup run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=select_cpu run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=enqueue run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=running run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=stopping run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=enable run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=yield run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=dispatch run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=init_task run_cnt=0 run_time_ns=0 avg_ns=0
+bpf_prog=init run_cnt=0 run_time_ns=0 avg_ns=0

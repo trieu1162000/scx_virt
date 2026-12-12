@@ -1,0 +1,88 @@
+start=2026-12-11T13:34:39Z
+rt_runtime_us=950000
+rt_period_us=1000000
+governor=performance
+state=disabled
+=== sample 1 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 2 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 3 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 4 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 5 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 6 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 7 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 8 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 9 ===
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 10 ===
+    PID     TID CLS RTPRIO PSR %CPU WCHAN                        COMMAND
+  20256   20256  TS      -   1 38.4 do_sys_poll                  qemu-system-aar
+  20256   20257  TS      -   0  0.0 futex_wait_queue             call_rcu
+  20256   20259  TS      -   0  0.0 do_sys_poll                  IO mon_iothread
+  20256   20260  TS      -   3  0.0 futex_wait_queue             CPU 0/KVM
+  20256   20261  TS      -   3  0.0 futex_wait_queue             CPU 1/KVM
+  20256   20262  TS      -   3  0.0 futex_wait_queue             CPU 2/KVM
+  20256   20263  TS      -   3  0.0 futex_wait_queue             CPU 3/KVM
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 11 ===
+    PID     TID CLS RTPRIO PSR %CPU WCHAN                        COMMAND
+  20256   20256  TS      -   1 19.1 do_sys_poll                  qemu-system-aar
+  20256   20257  TS      -   0  0.0 futex_wait_queue             call_rcu
+  20256   20259  TS      -   0  0.0 do_sys_poll                  IO mon_iothread
+  20256   20260  TS      -   3  0.0 futex_wait_queue             CPU 0/KVM
+  20256   20261  TS      -   3  0.0 futex_wait_queue             CPU 1/KVM
+  20256   20262  TS      -   3  0.0 futex_wait_queue             CPU 2/KVM
+  20256   20263  TS      -   3  0.0 futex_wait_queue             CPU 3/KVM
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== sample 12 ===
+    PID     TID CLS RTPRIO PSR %CPU WCHAN                        COMMAND
+  20256   20256  TS      -   1 12.6 do_sys_poll                  qemu-system-aar
+  20256   20257  TS      -   0  0.0 futex_wait_queue             call_rcu
+  20256   20259  TS      -   0  0.0 do_sys_poll                  IO mon_iothread
+  20256   20260  TS      -   3  0.0 futex_wait_queue             CPU 0/KVM
+  20256   20261  TS      -   3  0.0 futex_wait_queue             CPU 1/KVM
+  20256   20262  TS      -   3  0.0 futex_wait_queue             CPU 2/KVM
+  20256   20263  TS      -   3  0.0 futex_wait_queue             CPU 3/KVM
+[14190.921297] sched_ext: "scx_virt" does not implement cgroup cpu.weight
+[14190.928456] sched_ext: BPF scheduler "scx_virt" enabled
+[14231.213689] sched_ext: BPF scheduler "scx_virt" disabled (unregistered from user space)
+=== final ===
+rt_runtime_us=950000
+status=timeout
+guest_bytes=0
+chrt:
+dmesg-rt:
+[    0.548803] 9p: Installing v9fs 9p2000 file system support
+[    2.211375] bcm2835-wdt bcm2835-wdt: Broadcom BCM2835 watchdog timer
+[    2.287977] 9pnet: Installing 9P2000 support
+[    3.432390] systemd[1]: Using hardware watchdog 'Broadcom BCM2835 Watchdog timer', version 0, device /dev/watchdog0
+[    3.443014] systemd[1]: Watchdog running with a hardware timeout of 1min.

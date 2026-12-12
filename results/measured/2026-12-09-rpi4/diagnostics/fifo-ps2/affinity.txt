@@ -1,0 +1,12 @@
+pid 21944's current affinity list: 0-3
+pid 21944's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 21945's current affinity list: 0-3
+pid 21945's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 21946's current affinity list: 0-3
+pid 21946's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 21947's current affinity list: 0-3
+pid 21947's new affinity list: 0,1
+Cpus_allowed_list:	0-1

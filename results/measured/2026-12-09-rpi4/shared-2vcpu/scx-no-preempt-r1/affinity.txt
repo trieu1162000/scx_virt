@@ -1,0 +1,6 @@
+pid 7428's current affinity list: 0-3
+pid 7428's new affinity list: 0
+Cpus_allowed_list:	0
+pid 7429's current affinity list: 0-3
+pid 7429's new affinity list: 1
+Cpus_allowed_list:	1

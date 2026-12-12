@@ -1,0 +1,4 @@
+0 6709 aarch64
+1 6710 aarch64
+2 6711 aarch64
+3 6712 aarch64

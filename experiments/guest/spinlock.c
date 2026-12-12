@@ -16,7 +16,13 @@ static int ncpu;
 
 static inline void cpu_relax(void)
 {
+#if defined(__aarch64__)
 	asm volatile("wfe" ::: "memory");
+#elif defined(__x86_64__)
+	asm volatile("pause" ::: "memory");
+#else
+#error "spinlock.c needs an architecture-specific cpu_relax"
+#endif
 }
 
 static void *worker(void *arg)

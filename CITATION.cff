@@ -5,8 +5,8 @@ type: software
 authors:
   - name: "scx_virt contributors"
 year: 2026
-date-released: "2026-12-09"
-version: "0.1.0"
+date-released: "2026-12-10"
+version: "0.1.1"
 license: "GPL-2.0-only"
 repository-code: "https://github.com/trieu1162000/scx_virt"
 abstract: >-

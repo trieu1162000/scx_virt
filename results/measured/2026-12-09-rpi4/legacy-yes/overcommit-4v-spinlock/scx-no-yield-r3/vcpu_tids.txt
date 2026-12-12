@@ -1,0 +1,4 @@
+0 8182 aarch64
+1 8183 aarch64
+2 8184 aarch64
+3 8185 aarch64

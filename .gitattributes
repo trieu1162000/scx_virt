@@ -1,0 +1,3 @@
+# Raw measurement artifacts preserve the line endings written by the guest,
+# QEMU, and the sampling tools.
+results/measured/** -text

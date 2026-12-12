@@ -70,6 +70,16 @@ driver and a VMM device, and is not upstream.
 - BPF policy: <https://github.com/pvsched/bpf-policy>
 - LPC 2026: <https://lpc.events/event/20/contributions/2482>
 
+**Ishiguro et al.** study VM-agnostic KVM vCPU scheduling without guest
+changes. Their Linux host patch observes vCPU spinning and applies
+halt-polling-aware scheduling to reduce excessive vCPU run time; the VEE 2021
+paper and TPDS 2023 extension evaluate VM-agnostic KVM deployments. This is
+the closest host-only baseline for spinning vCPUs, while `scx_virt` targets
+host-load preemption and directed-yield wakeups with sched_ext.
+
+- VEE 2021: <https://doi.org/10.1145/3453933.3454020>
+- TPDS 2023: <https://doi.org/10.1109/TPDS.2023.3297688>
+
 **IBM preferred CPUs / steal governor** is a guest-side, reactive mechanism:
 the guest observes steal time and shrinks a preferred-CPU mask, and wakeup,
 tick, and load balance avoid non-preferred CPUs. It is a patch series, not
@@ -81,6 +91,9 @@ changes. The 2025 series is an out-of-tree patch set; the 2026 revision adds
 semantics-aware directed yield for oversubscribed KVM. It overlaps the
 directed-yield part of `scx_virt`, so novelty claims should be limited to the
 open sched_ext implementation and measurement scope.
+
+- Initial series: <https://lwn.net/Articles/1045932/>
+- Directed-yield revision: <https://lwn.net/Articles/1077711/>
 
 ## 3. Positioning
 
@@ -96,16 +109,17 @@ open sched_ext implementation and measurement scope.
 guest signals but a guest driver and VMM device). The Raspberry Pi matrix
 measures the two-vCPU shared cells and the two-VM overcommit cell; it is not
 an overcommit solution. See
-[`evaluation.md`](evaluation.md#7-limitations) for the measured scope and
+[`evaluation.md`](evaluation.md#8-limitations) for the measured scope and
 limitations.
 
 
 ## 4. Scope
 
-The evaluated policy is a host-only prototype; `scx_layered` is one tuned
-configuration, not a general claim. `vcpu_sched` remains a design-level
-comparison because no public code was available. See
-[`evaluation.md`](evaluation.md#7-limitations) for scope and limitations.
+The evaluated policy is an open host-only sched_ext baseline and empirical
+study. `scx_layered` is one tuned configuration, not a general claim.
+`vcpu_sched` remains a design-level comparison because no public code was
+available. See
+[`evaluation.md`](evaluation.md#8-limitations) for scope and limitations.
 
 
 ## 5. Future interface direction

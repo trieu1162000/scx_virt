@@ -64,22 +64,19 @@ fi
 hogs=()
 cleanup() {
 	if [[ -n "${spid:-}" ]]; then kill "$spid" 2>/dev/null || true; fi
-	pkill -x scx_virt 2>/dev/null || true
-	pkill -x scx_simple 2>/dev/null || true
-	pkill -x scx_layered 2>/dev/null || true
-	pkill -x scx_lavd 2>/dev/null || true
 	if [[ -n "${qpid:-}" ]]; then kill "$qpid" 2>/dev/null || true; fi
 	if ((${#hogs[@]})); then kill "${hogs[@]}" 2>/dev/null || true; fi
 }
 trap cleanup EXIT
 
-pkill -x scx_virt 2>/dev/null || true
-pkill -x scx_simple 2>/dev/null || true
-pkill -x scx_layered 2>/dev/null || true
 for _ in $(seq 1 30); do
 	[[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" == disabled ]] && break
 	sleep 0.1
 done
+if [[ "$(cat /sys/kernel/sched_ext/state 2>/dev/null)" != disabled ]]; then
+	echo "sched_ext is busy; refusing to kill an unrelated scheduler" >&2
+	exit 1
+fi
 
 scheduler_started=0
 if [[ "$policy" == scx ]]; then
@@ -130,8 +127,9 @@ while read -r cpu tid _; do
 	fi
 done <"$out/vcpu_tids.txt"
 
-# QEMU resets vCPU affinity when the VM starts. Continue first, pin, then load
-# the scheduler and host load.
+# QEMU resets vCPU affinity when the VM starts. Continue first and pin the
+# vCPUs; the scheduler was attached before QEMU started, and host load is
+# applied after pinning.
 python3 "$GUEST/qmp.py" cont "$GUEST/qmp.sock" >/dev/null
 while read -r cpu tid _; do
 	if [[ "$PIN_MODE" == "share" ]]; then

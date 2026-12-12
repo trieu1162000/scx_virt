@@ -29,7 +29,18 @@ BPF_CFLAGS := -g -O2 -target bpf -D__TARGET_ARCH_$(BPF_ARCH) -mcpu=v3 \
 	      -I/usr/include/$(MULTIARCH)
 CFLAGS := -g -O2 -Wall -Wextra -Ibuild $(LIBBPF_CFLAGS)
 
-BINS := build/scx_virt
+# The generated BTF header determines whether the 6.12 kfunc shim is
+# required. Evaluate this when the recipe runs, after build/vmlinux.h exists.
+LEGACY ?= auto
+LEGACY_FLAG = $(shell \
+	if [ "$(LEGACY)" = "1" ]; then echo -DSCX_LEGACY_612; \
+	elif [ "$(LEGACY)" = "0" ]; then :; \
+	elif [ -f build/vmlinux.h ] && \
+	     ! grep -q 'scx_bpf_dsq_insert' build/vmlinux.h; then \
+		echo -DSCX_LEGACY_612; \
+	fi)
+
+BINS := build/scx_virt build/host-hog
 
 .PHONY: all clean distclean check check-public install-hooks figures exp-smoke exp-main exp-trace exp-overcommit exp-all
 
@@ -43,13 +54,16 @@ build/vmlinux.h:
 	./src/scripts/gen-vmlinux.sh $@
 
 build/%.bpf.o: src/bpf/%.bpf.c src/include/scx_min.h build/vmlinux.h | build
-	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
+	$(CLANG) $(BPF_CFLAGS) $(LEGACY_FLAG) -c $< -o $@
 
 build/%.skel.h: build/%.bpf.o
 	$(BPFTOOL) gen skeleton $< > $@
 
 build/scx_virt: src/loader/scx_virt.c build/scx_virt.skel.h
 	$(CC) $(CFLAGS) $< -o $@ $(LIBBPF_LIBS)
+
+build/host-hog: experiments/host-hog.c
+	$(CC) -O2 -Wall -Wextra $< -o $@
 
 # Static checks that do not require root or a running sched_ext policy.
 check:

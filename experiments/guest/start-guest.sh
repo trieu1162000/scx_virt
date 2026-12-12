@@ -26,12 +26,21 @@ guest_log=guest${vm_suffix}.log
 pid_file=qemu${vm_suffix}.pid
 qmp_sock=qmp${vm_suffix}.sock
 
-# The first VM owns cleanup of stale QEMU processes. Additional VMs only
-# replace their own files.
-if [[ -z "${VM_IDX:-}" || "${VM_IDX}" == 0 ]]; then
-	pkill -TERM -f 'qemu-system-' 2>/dev/null || true
-	sleep 1
-	pkill -KILL -f 'qemu-system-' 2>/dev/null || true
+# Clean only this VM's stale QEMU PID if the PID file still points at a QEMU
+# process. Never kill every QEMU process on the host.
+if [[ -z "${VM_IDX:-}" || "${VM_IDX}" == 0 ]] && [[ -s "$pid_file" ]]; then
+	old_pid=$(cat "$pid_file")
+	if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null; then
+		old_cmd=$(tr '\0' ' ' <"/proc/$old_pid/cmdline" 2>/dev/null || true)
+		if [[ "$old_cmd" == *qemu-system-* ]]; then
+			kill -TERM "$old_pid" 2>/dev/null || true
+			for _ in $(seq 1 10); do
+				kill -0 "$old_pid" 2>/dev/null || break
+				sleep 0.1
+			done
+			kill -KILL "$old_pid" 2>/dev/null || true
+		fi
+	fi
 fi
 rm -f "$guest_log" "$pid_file" "$qmp_sock"
 
@@ -41,7 +50,7 @@ qemu_args=(
 	-name "scx-virt${vm_suffix},debug-threads=on"
 	"${qemu_machine[@]}"
 	-smp "${SMP:-2}" -m 1024
-	-kernel vmlinuz-virt -initrd initramfs.cpio.gz
+	-kernel vmlinuz-virt -initrd "${GUEST_INITRD:-initramfs.cpio.gz}"
 	-append "console=$console ${GUEST_APPEND:-}"
 	-display none -serial "file:$guest_log"
 	-qmp "unix:$qmp_sock,server=on,wait=off"

@@ -1,18 +1,18 @@
-pid 10014's current affinity list: 0-3
-pid 10014's new affinity list: 0,1
+pid 7510's current affinity list: 0-3
+pid 7510's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 10015's current affinity list: 0-3
-pid 10015's new affinity list: 0,1
+pid 7511's current affinity list: 0-3
+pid 7511's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 10016's current affinity list: 0-3
-pid 10016's new affinity list: 0,1
+pid 7512's current affinity list: 0-3
+pid 7512's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 10042's current affinity list: 0-3
-pid 10042's new affinity list: 0,1
+pid 7538's current affinity list: 0-3
+pid 7538's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 10043's current affinity list: 0-3
-pid 10043's new affinity list: 0,1
+pid 7539's current affinity list: 0-3
+pid 7539's new affinity list: 0,1
 Cpus_allowed_list:	0-1
-pid 10044's current affinity list: 0-3
-pid 10044's new affinity list: 0,1
+pid 7540's current affinity list: 0-3
+pid 7540's new affinity list: 0,1
 Cpus_allowed_list:	0-1

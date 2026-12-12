@@ -1,0 +1,12 @@
+pid 19631's current affinity list: 0-3
+pid 19631's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19632's current affinity list: 0-3
+pid 19632's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19655's current affinity list: 0-3
+pid 19655's new affinity list: 0,1
+Cpus_allowed_list:	0-1
+pid 19656's current affinity list: 0-3
+pid 19656's new affinity list: 0,1
+Cpus_allowed_list:	0-1

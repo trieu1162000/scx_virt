@@ -15,18 +15,19 @@ host scheduling of vCPU tasks. It does not modify the guest kernel or the VMM.
 
 ## 2. System model and scope
 
-- Host: `N` pCPUs. The test harness pins each vCPU to a pCPU and runs
-  unpinned CPU-bound host tasks around it.
-- Guest: one VM with `m` vCPUs. The evaluated configurations are `m = 2` with
-  two vCPU pCPUs, and `m = 4` overlapped on two vCPU pCPUs.
-- Latency source: a periodic guest thread on vCPU0; throughput source: a
-  CPU-bound guest thread on vCPU1.
-- Host load: `yes` processes, controlled by `HOGS` and `HOG_CPU`.
+- Host: `N` pCPUs. `N` is the runtime host CPU count; the BPF maps cover CPU
+  IDs below `MAX_CPUS=256`.
+- Guest: `m` vCPUs. The harness may map vCPUs onto `k` host pCPUs, leaving
+  `N-k` pCPUs available for host work. The policy does not itself reserve or
+  pin pCPUs.
+- A vCPU is a host task with guest context that the host policy cannot see
+  through scheduler callbacks alone. The policy observes KVM load, wakeup,
+  and directed-yield signals; it does not modify the guest kernel or VMM.
 
-The policy does not reserve pCPUs; pinning belongs to the harness. The
-four-vCPU and two-VM overcommit runs test overcommit (`m > k`). Their measured
-outcomes, including the host-capacity cost, are reported in
-[`evaluation.md`](evaluation.md).
+The evaluated topology and workload choices, including the Raspberry Pi 4
+bare-metal host with `N=4`, a 2-vCPU shared guest, and overcommit guests, are
+described in [`evaluation.md`](evaluation.md). Those parameters are testbed
+choices, not part of the general `(N, m, k)` model.
 
 ## 3. Design goals and non-goals
 
@@ -126,8 +127,9 @@ vCPU that runs longer than its credit returns to fair sharing.
 `ops.select_cpu()` calls `scx_bpf_select_cpu_dfl()` with
 `SCX_OPS_KEEP_BUILTIN_IDLE`. When the default path reports an idle CPU, a vCPU
 receives full wakeup credit and the task is inserted into the local DSQ for the
-fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
-`BOOST_DSQ` before `SHARED_DSQ`. `ops.init()` creates both DSQs with
+fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` first checks the
+per-pCPU urgent flag and scans `SHARED_DSQ`, then drains `BOOST_DSQ`, and
+finally drains `SHARED_DSQ`. `ops.init()` creates both DSQs with
 `scx_bpf_create_dsq()`.
 
 ### 4.5 Directed yield
@@ -136,8 +138,10 @@ fast path; otherwise it reaches `enqueue()`. `ops.dispatch()` consumes
 zero and the callback returns false. With a `to` task and both tasks marked as
 vCPUs, the callback clears the donor's slice and credit, adds
 `slice_ns / 2` to the donor's vtime, gives the receiver `cmax_ns`, marks it
-`yield_urgent`, sets the receiver pCPU's `cpu_urgent` flag, and kicks that pCPU
-when it is not running a credited vCPU.
+`yield_urgent`, and sets `cpu_urgent` on both the receiver's target pCPU and,
+when the donor's pCPU is in the receiver's affinity mask, the donor's pCPU.
+The donor pCPU can then pick the receiver from `SHARED_DSQ`; the target pCPU
+is kicked when it is not running a credited vCPU.
 
 A receiver that is enqueued after the yield enters `BOOST_DSQ` at its head;
 a receiver already queued keeps its existing position. Only a CPU whose
@@ -163,7 +167,7 @@ Key BPF maps:
 | `task_storage` | task → `struct task_ctx` | vCPU flag, wakeup credit, run start |
 | `cpu_state` | pCPU → `u8` | idle, running uncredited, or running credited |
 | `cpu_urgent` | pCPU → `u8` | a yield receiver targets this pCPU |
-| `stats` | index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
+| `stats` | per-CPU index → `u64` | detector, wakeup, enqueue, kick, and yield counters |
 
 The default build produces `build/scx_virt`. Its loader attaches the KVM hooks,
 then the struct_ops map, and unloads on `SIGINT`/`SIGTERM`. With
@@ -197,8 +201,14 @@ average runtime for the KVM hooks and scheduler callbacks.
   entries and does not reorder a receiver already queued in `BOOST_DSQ`.
 - **Host saturation**: the policy does not steer host tasks away from vCPU
   pCPUs. Host work can collide with a vCPU, leaving the shared vtime order to
-  resolve the conflict.
-See [`evaluation.md`](evaluation.md#7-limitations) for the measured cost and
+  resolve the conflict. The shared-cell trace shows this residual host
+  occupancy on the vCPU pCPUs.
+- **FIFO overcommit**: four `SCHED_FIFO` vCPU threads on two pCPUs consume the
+  RT budget and leave QEMU's CFS main/I/O threads with the residual bandwidth;
+  the guest serial path stalls. The evaluation keeps this as a negative result.
+- **Layered baseline**: `scx_layered`'s open host layer can use the vCPU pCPUs;
+  the grouped vCPU layer does not isolate both vCPUs from host hogs.
+See [`evaluation.md`](evaluation.md#8-limitations) for the measured cost and
 scope boundaries.
 
 
@@ -208,12 +218,15 @@ scope boundaries.
 |---|---:|---|
 | `cmax_ns` | 500 µs | maximum wakeup credit |
 | `slice_ns` | 2 ms | shared-queue slice; boost slice is `min(credit_ns, slice_ns)` |
-| `HOGS` | `2 × load` | number of host `yes` hogs |
+| `HOGS` | `2 × load` | number of fixed-work host-hog processes |
 | `HOG_CPU` | `0-1` | harness default affinity for hogs; the Pi profile uses `0-3` |
 | `PIN_MODE` | `distinct` | harness vCPU pinning; `share` enables overcommit |
-| `HOST_BENCH_SECS` | 0 | optional host counter duration |
+| `HOST_BENCH_SECS` | 0 | optional single-thread host counter duration |
 | `--no-yield` | off | disable directed-yield donation |
+| `--no-preempt` | off | skip direct local preempt; credited wakeups use `BOOST_DSQ` |
+| `--quiet` | off | suppress per-second loader statistics; print the final summary |
 | `NR_VMS` | 1 | number of guest VMs in the harness |
+| `VM_MODES` | unset | per-VM guest modes for asymmetric multi-VM cells |
 
 The `VCPU_PCPUS` environment variable belongs to the harness pinning layer, not
 to the BPF policy.
@@ -224,7 +237,6 @@ to the BPF policy.
 match `CPU` threads and reserve a grouped CPU set, but its vCPU layer is
 dynamically sized and its open host layer may still use reserved CPUs when they
 look idle. `scx_virt` adds KVM-detected wakeup credit and a boost queue to a
-shared vtime DSQ. It
-is not the first host-side sched_ext vCPU scheduler; ByteDance's `vcpu_sched`
-and the `pvsched` line of work target related problems. See
+shared vtime DSQ. ByteDance's `vcpu_sched` and the `pvsched` line of work
+target related host-side scheduling problems. See
 [`related-work.md`](related-work.md) for the positioning and its limits.
